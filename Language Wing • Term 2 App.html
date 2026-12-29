@@ -1,0 +1,2798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Language Wing • Term 2 App</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #e9eef5;
+      color: #0f172a;
+      margin: 0;
+    }
+    .lang-ar {
+      font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
+      direction: rtl;
+      text-align: right;
+    }
+    .lang-ur {
+      font-family: 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif;
+      direction: rtl;
+      text-align: right;
+      line-height: 1.8;
+    }
+    .lang-en {
+      font-family: 'Inter', sans-serif;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      background: #f6f8fb;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .desktop-sidebar { display: none; }
+    .main-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      body {
+        background: #f1f5f9;
+        margin: 0;
+        padding: 0;
+      }
+      .app-shell {
+        flex-direction: row;
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+      .desktop-sidebar {
+        display: flex;
+        flex-direction: column;
+        width: 248px;
+        flex-shrink: 0;
+        background: #0f172a;
+        color: #f8fafc;
+        height: 100dvh;
+        padding: 20px 14px;
+        border-right: 1px solid #1e293b;
+        overflow-y: auto;
+      }
+      #bottomNav { display: none !important; }
+      #screenContent {
+        padding: 24px 32px 48px !important;
+      }
+      #screenContent > div {
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      #appHeader {
+        height: 64px !important;
+        padding-left: 28px !important;
+        padding-right: 28px !important;
+      }
+      #headerTitle { font-size: 1.05rem !important; }
+      #headerSubtitle { font-size: 0.75rem !important; }
+    }
+    @media (min-width: 1280px) {
+      .desktop-sidebar { width: 272px; }
+      #screenContent { padding: 28px 44px 56px !important; }
+      #screenContent > div { max-width: 1240px; }
+    }
+
+    .page-enter {
+      animation: pageIn 0.24s ease-out;
+    }
+    .ring-progress {
+      transition: stroke-dashoffset 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-fill {
+      transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pulse-soft {
+      animation: pulseSoft 2.4s ease-in-out infinite;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media print {
+      body { background: #fff !important; display: block !important; padding: 0 !important; }
+      .app-shell { max-width: 100% !important; height: auto !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Persistent Sidebar for Laptop / Desktop / Wall TV -->
+    <aside id="desktopSidebar" class="desktop-sidebar no-print">
+      <div class="flex items-center gap-3 px-2 mb-6">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 via-indigo-400 to-amber-400 p-0.5 shrink-0">
+          <div class="w-full h-full bg-slate-900 rounded-[14px] flex items-center justify-center">
+            <i data-lucide="languages" class="w-5 h-5 text-white"></i>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold text-white truncate">Language Wing</div>
+          <div class="text-[11px] text-slate-400 truncate">CJJC Term 2 • 2026–27</div>
+        </div>
+      </div>
+
+      <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Menu</div>
+      <div class="space-y-1 flex-1">
+        <button data-side="home" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Home</span>
+        </button>
+        <button data-side="calendar" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i><span>Calendar</span>
+        </button>
+        <button data-side="dashboard" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="pie-chart" class="w-4 h-4 shrink-0"></i><span>Progress Dashboard</span>
+        </button>
+        <button data-side="pinnacle" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="trophy" class="w-4 h-4 shrink-0 text-amber-400"></i><span>The Pinnacle 26–27</span>
+        </button>
+        <button data-side="conveners" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="contact" class="w-4 h-4 shrink-0"></i><span>Conveners</span>
+        </button>
+        <button data-side="students" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span>Students &amp; Attendance</span>
+        </button>
+        <button data-side="roles" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="shield" class="w-4 h-4 shrink-0"></i><span>Roles &amp; Duties</span>
+        </button>
+        <button data-side="setup" type="button" class="side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="settings-2" class="w-4 h-4 shrink-0"></i><span>Venues &amp; Setup</span>
+        </button>
+      </div>
+
+      <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-3 mt-5 mb-2">Clubs</div>
+      <div class="space-y-1">
+        <button data-side-club="arabic" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/10 transition">
+          <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Arabic</span>
+          <span class="lang-ar text-[11px]">النادي العربي</span>
+        </button>
+        <button data-side-club="english" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-indigo-300 hover:bg-white/10 transition">
+          <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>English</span>
+          <span class="text-[10px] opacity-80">48</span>
+        </button>
+        <button data-side-club="urdu" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 hover:bg-white/10 transition">
+          <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Urdu</span>
+          <span class="lang-ur text-[11px]">اردو کلب</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+    <!-- Top App Bar -->
+    <header id="appHeader" class="shrink-0 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 h-14 flex items-center justify-between gap-2 z-20 no-print">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="backBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition active:scale-95">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span id="backLabel">Back</span>
+        </button>
+        <div id="headerTitleWrap" class="min-w-0">
+          <h1 id="headerTitle" class="text-sm font-extrabold text-slate-900 truncate leading-tight">Language Wing</h1>
+          <p id="headerSubtitle" class="text-[10px] font-medium text-slate-500 truncate">CJJC Term 2 • 2026–27</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="syncStatusPill" class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold" title="Cloud Sync Status">
+          <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          <span id="syncStatusText">Local</span>
+        </span>
+        <button id="headerCalendarQuickBtn" type="button" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" title="Calendar">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+        </button>
+        <button id="headerPrintBtn" type="button" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition" title="Print">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Screen Area -->
+    <main id="screenContent" class="flex-1 overflow-y-auto no-scrollbar p-4 pb-24"></main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav id="bottomNav" class="shrink-0 bg-white border-t border-slate-200/80 px-3 py-2 flex items-center justify-around z-20 no-print">
+      <button data-root="home" class="nav-tab flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Home</span>
+      </button>
+      <button data-root="calendar" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl transition">
+        <i data-lucide="calendar" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Calendar</span>
+      </button>
+      <button data-root="dashboard" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl transition">
+        <i data-lucide="pie-chart" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Progress</span>
+      </button>
+      <button data-root="roles" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl transition">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Roles</span>
+      </button>
+      <button data-root="setup" class="nav-tab flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition">
+        <i data-lucide="settings-2" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Setup</span>
+      </button>
+    </nav>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg whitespace-nowrap no-print"></div>
+
+    <!-- In-app Reset Confirm Sheet -->
+    <div id="resetSheet" class="hidden absolute inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center p-3 no-print">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl space-y-3 page-enter">
+        <h3 class="text-base font-bold text-slate-900">Reset all dates & statuses?</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">This will restore the default Term 2 schedule, venues, and completion statuses.</p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="cancelResetBtn" type="button" class="py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button id="confirmResetBtn" type="button" class="py-2.5 rounded-2xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cjjc_lw_mobile_v5';
+
+    const MONTHS = [
+      { year: 2027, month: 0, label: 'Jan 2027', short: 'Jan', tag: 'Campus Active' },
+      { year: 2027, month: 1, label: 'Feb 2027', short: 'Feb', tag: 'Ramadan Online' },
+      { year: 2027, month: 2, label: 'Mar 2027', short: 'Mar', tag: 'Campus Active' },
+      { year: 2027, month: 3, label: 'Apr 2027', short: 'Apr', tag: 'Until Apr 25' }
+    ];
+
+    const CLUBS = {
+      arabic: {
+        id: 'arabic',
+        name: 'النادي العربي',
+        englishName: 'Arabic Club',
+        langClass: 'lang-ar',
+        dir: 'rtl',
+        backLabel: 'رجوع',
+        theme: {
+          grad: 'from-emerald-600 to-teal-700',
+          soft: 'bg-emerald-50',
+          border: 'border-emerald-200',
+          text: 'text-emerald-800',
+          dot: 'bg-emerald-500',
+          badge: 'bg-emerald-100 text-emerald-800',
+          btn: 'bg-emerald-700 hover:bg-emerald-800'
+        },
+        marksLabel: '٥٠ درجة',
+        totalMarks: 50,
+        monitorName: 'حميد فيضي',
+        monitorPhone: '8157012251',
+        labels: {
+          venue: 'المكان',
+          mode: 'نوع النشاط',
+          marks: 'الدرجة',
+          audience: 'الحضور والمشاركون',
+          steps: 'طريقة التنفيذ خطوة بخطوة',
+          roles: 'توزيع المسؤوليات',
+          mainRole: 'المنسّق الرئيسي',
+          secondRole: 'المنسّق الثاني',
+          convRole: 'مسؤول النادي العربي',
+          proof: 'التوثيق المطلوب للمشرف',
+          date: 'تاريخ التنفيذ',
+          status: 'الحالة',
+          save: 'حفظ التغييرات',
+          upcoming: 'قادم',
+          in_progress: 'قيد التنفيذ',
+          completed: 'مكتمل ✓',
+          monitor: 'المشرف',
+          programs: 'الأنشطة المقرّرة',
+          editHint: 'اضغط على أي نشاط للتفاصيل وتعديل التاريخ',
+          sendWA: 'إرسال التقرير عبر واتساب',
+          proofSent: 'تم إرسال الصورة/التوثيق للمشرف',
+          proofPending: 'بانتظار الإرسال للمشرف',
+          waGreeting: 'السلام عليكم أستاذ حميد فيضي، إليكم تقرير النشاط:',
+          progressTitle: 'تقدم الدرجات',
+          earnedLabel: 'الدرجات المكتسبة',
+          completedSection: 'الأنشطة المكتملة',
+          pendingSection: 'الأنشطة المتبقية',
+          noneDone: 'لا توجد أنشطة مكتملة بعد',
+          allDone: 'تم إكمال جميع الأنشطة بنجاح!',
+          markAttendance: 'تسجيل الحضور'
+        }
+      },
+      english: {
+        id: 'english',
+        name: 'English Club',
+        englishName: 'English Club',
+        langClass: 'lang-en',
+        dir: 'ltr',
+        backLabel: 'Back',
+        theme: {
+          grad: 'from-indigo-600 to-blue-700',
+          soft: 'bg-indigo-50',
+          border: 'border-indigo-200',
+          text: 'text-indigo-800',
+          dot: 'bg-indigo-500',
+          badge: 'bg-indigo-100 text-indigo-800',
+          btn: 'bg-indigo-700 hover:bg-indigo-800'
+        },
+        marksLabel: '50 Marks',
+        totalMarks: 50,
+        monitorName: 'Rashid Faizy',
+        monitorPhone: '9497660462',
+        labels: {
+          venue: 'Venue',
+          mode: 'Mode',
+          marks: 'Marks',
+          audience: 'Audience & Participants',
+          steps: 'How to Conduct (Step-by-Step)',
+          roles: 'Responsibilities',
+          mainRole: 'Main Coordinator',
+          secondRole: 'Second Coordinator',
+          convRole: 'English Club Convener',
+          proof: 'Submission / Evidence',
+          date: 'Schedule Date',
+          status: 'Status',
+          save: 'Save Changes',
+          upcoming: 'Upcoming',
+          in_progress: 'In Progress',
+          completed: 'Completed ✓',
+          monitor: 'Board Monitor',
+          programs: 'Assigned Activities',
+          editHint: 'Tap any activity for full guide & date editor',
+          sendWA: 'Send Report on WhatsApp',
+          proofSent: 'Proof / Photo sent to Monitor',
+          proofPending: 'Proof pending',
+          waGreeting: 'Assalamu Alaikum Rashid Faizy, here is the activity report:',
+          progressTitle: 'Marks Progress',
+          earnedLabel: 'Marks Earned',
+          completedSection: 'Completed Activities',
+          pendingSection: 'Pending Activities',
+          noneDone: 'No activities completed yet',
+          allDone: 'All activities completed!',
+          markAttendance: 'Mark Attendance'
+        }
+      },
+      urdu: {
+        id: 'urdu',
+        name: 'اردو کلب',
+        englishName: 'Urdu Club',
+        langClass: 'lang-ur',
+        dir: 'rtl',
+        backLabel: 'واپس',
+        theme: {
+          grad: 'from-amber-600 to-orange-700',
+          soft: 'bg-amber-50',
+          border: 'border-amber-200',
+          text: 'text-amber-900',
+          dot: 'bg-amber-500',
+          badge: 'bg-amber-100 text-amber-900',
+          btn: 'bg-amber-700 hover:bg-amber-800'
+        },
+        marksLabel: '١٠٠ نمبر',
+        totalMarks: 100,
+        monitorName: 'سیاد فیضی',
+        monitorPhone: '7510807717',
+        labels: {
+          venue: 'مقام',
+          mode: 'طریقۂ کار',
+          marks: 'نمبر',
+          audience: 'شرکاء اور سامعین',
+          steps: 'پروگرام کرانے کا طریقہ',
+          roles: 'ذمہ داریاں',
+          mainRole: 'مین کوآرڈینیٹر',
+          secondRole: 'سیکنڈ کوآرڈینیٹر',
+          convRole: 'اردو کلب کنوینر',
+          proof: 'مانیٹر کو بھیجنے کا ثبوت',
+          date: 'پروگرام کی تاریخ',
+          status: 'صورتحال',
+          save: 'تبدیلیاں محفوظ کریں',
+          upcoming: 'آنے والا',
+          in_progress: 'جاری ہے',
+          completed: 'مکمل ✓',
+          monitor: 'مانیٹر',
+          programs: 'مقررہ سرگرمیاں',
+          editHint: 'مکمل تفصیل اور تاریخ بدلنے کے لیے ٹیپ کریں',
+          sendWA: 'واٹس ایپ پر رپورٹ بھیجیں',
+          proofSent: 'تصویر/ثبوت مانیٹر کو بھیج دیا گیا',
+          proofPending: 'بھیجنا باقی ہے',
+          waGreeting: 'السلام علیکم سیاد فیضی، سرگرمی کی رپورٹ درج ذیل ہے:',
+          progressTitle: 'نمبروں کی پیشرفت',
+          earnedLabel: 'حاصل شدہ نمبر',
+          completedSection: 'مکمل سرگرمیاں',
+          pendingSection: 'باقی سرگرمیاں',
+          noneDone: 'ابھی کوئی سرگرمی مکمل نہیں ہوئی',
+          allDone: 'تمام سرگرمیاں مکمل ہوگئیں!',
+          markAttendance: 'حاضری درج کریں'
+        }
+      }
+    };
+
+    const DEFAULT_VENUES = {
+      arabic: { name: 'قاعة النادي العربي (Room A)', wa: 'CJJC Arabic Club WA', members: 60 },
+      english: { name: 'English Club Hall (Room B)', wa: 'CJJC English Club WA', members: 48 },
+      urdu: { name: 'اردو کلب روم (Room C)', wa: 'CJJC Urdu Club WA', members: 35 },
+      common: { name: 'Main Hall / Assembly Ground', wa: 'Language Wing Admins' }
+    };
+
+    // Strict native language per club (Circular CS.10 2026-27)
+    const DEFAULT_EVENTS = [
+      // ====== ARABIC CLUB (100% Arabic) ======
+      {
+        id: 'ar_disc_1', club: 'arabic', venueKey: 'arabic', date: '2027-01-05',
+        title: 'حلقة النقاش باللغة العربية (١)',
+        marks: '٥ / ١٠',
+        mode: 'جلسة جماعية (٣٠ دقيقة)',
+        audience: 'أعضاء النادي العربي فقط: لا يقل العدد عن ٨ طلاب (طالب مدير للجلسة + ٧ مشاركين على الأقل).',
+        steps: [
+          'اختيار موضوع ثقافي أو معاصر جديد وإرساله في مجموعة الواتساب قبل يومين.',
+          'تعيين أحد الطلاب مديرًا للجلسة (Moderator).',
+          'إدارة النقاش لمدة لا تقل عن ٣٠ دقيقة باللغة العربية.',
+          'ضمان مشاركة جميع الأعضاء دون احتكار شخص واحد للوقت.'
+        ],
+        roles: {
+          main: 'اعتماد الموضوع ومتابعة الالتزام بالوقت.',
+          second: 'التصوير وحفظ قائمة الحضور والتقرير.',
+          convener: 'تجهيز الطلاب الثمانية وتعيين مدير الجلسة.'
+        },
+        proof: 'صورة الجلسة مع الموضوع وتقرير موجز يُرسل إلى المشرف حميد فيضي.'
+      },
+      {
+        id: 'ar_debate_1', club: 'arabic', venueKey: 'arabic', date: '2027-01-07',
+        title: 'المناظرة العربية عبر Google Meet (١)',
+        marks: '٥ / ١٠',
+        mode: 'عن بُعد (مناظرات قطر)',
+        audience: 'فريق المناظرة (٣–٤ متحدثين) مع حضور أعضاء النادي العربي كمشاهدين.',
+        steps: [
+          'التنسيق المسبق مع مؤسسة أخرى تابعة لتنسيق كليات الجامعة النورية العربية.',
+          'تحديد قضية المناظرة والوقت المناسب للطرفين.',
+          'تنفيذ المناظرة وفق أسلوب «مناظرات قطر» عبر جوجل ميت.',
+          'التقاط لقطة شاشة (Screenshot) واضحة أثناء سير المناظرة.'
+        ],
+        roles: {
+          main: 'التواصل مع الكلية الأخرى وتثبيت الموعد والقضية.',
+          second: 'تجهيز رابط الاجتماع، التوقيت، والتقاط لقطة الشاشة.',
+          convener: 'تدريب الفريق وتجهيز الحجج وفق أسلوب مناظرات قطر.'
+        },
+        proof: 'لقطة شاشة (Screenshot) للمناظرة مرفقة بالتقرير إلى المشرف حميد فيضي.'
+      },
+      {
+        id: 'ar_disc_2', club: 'arabic', venueKey: 'arabic', date: '2027-01-19',
+        title: 'حلقة النقاش باللغة العربية (٢)',
+        marks: '٥ / ١٠',
+        mode: 'جلسة جماعية (٣٠ دقيقة)',
+        audience: 'أعضاء النادي العربي فقط (٨ طلاب على الأقل).',
+        steps: [
+          'اختيار موضوع مختلف تمامًا عن الجلسة الأولى.',
+          'تكليف طالب جديد بإدارة الجلسة لمنح فرص متساوية.',
+          'استمرار النقاش ٣٠ دقيقة على الأقل بمشاركة الجميع.'
+        ],
+        roles: {
+          main: 'التحقق من عدم تكرار الموضوع أو مدير الجلسة.',
+          second: 'التوثيق الفوتوغرافي وإعداد التقرير.',
+          convener: 'إدارة الحضور والتأكد من مشاركة كل عضو.'
+        },
+        proof: 'صورة الجلسة وتقرير الموضوع الجديد إلى المشرف حميد فيضي.'
+      },
+      {
+        id: 'ar_debate_2', club: 'arabic', venueKey: 'arabic', date: '2027-01-21',
+        title: 'المناظرة العربية عبر Google Meet (٢)',
+        marks: '٥ / ١٠',
+        mode: 'عن بُعد (مناظرات قطر)',
+        audience: 'فريق جديد من النادي العربي + مشاهدون من نفس النادي.',
+        steps: [
+          'إجراء المناظرة مع مؤسسة مختلفة عن المؤسسة السابقة.',
+          'اعتماد أسلوب «مناظرات قطر» بدقة.',
+          'أخذ لقطة شاشة واضحة وإعداد التقرير.'
+        ],
+        roles: {
+          main: 'التنسيق مع المؤسسة الثانية.',
+          second: 'التحكم التقني، التوقيت، والتوثيق.',
+          convener: 'إشراك طلاب جدد وتدريبهم على المناظرة.'
+        },
+        proof: 'لقطة شاشة (Screenshot) + التقرير إلى المشرف حميد فيضي.'
+      },
+      {
+        id: 'ar_podcast', club: 'arabic', venueKey: 'arabic', date: '2027-02-18',
+        title: 'البودكاست الرمضاني',
+        marks: '١٠ درجات',
+        mode: 'تسجيل صوتي ومرئي (رمضان)',
+        audience: '٣–٥ متحدثين من النادي العربي؛ يُنشر لاحقًا ليستمع إليه الجميع عبر الواتساب.',
+        steps: [
+          'اختيار أي موضوع هادف يتعلق بشهر رمضان المبارك.',
+          'تسجيل حلقة بودكاست لا تقل مدتها عن ٥ دقائق.',
+          'الاهتمام بجودة الصوت والنطق العربي السليم.',
+          'إرفاق الصوت والفيديو مع تقرير مختصر.'
+        ],
+        roles: {
+          main: 'مراجعة النص والموافقة النهائية قبل الإرسال.',
+          second: 'المونتاج البسيط وحفظ ملفات الصوت والفيديو.',
+          convener: 'اختيار المشاركين وتسجيل الحلقة في الموعد.'
+        },
+        proof: 'إرسال البودكاست + الفيديو + التقرير إلى المشرف حميد فيضي.'
+      },
+      {
+        id: 'ar_reality', club: 'arabic', venueKey: 'common', date: '2027-03-11',
+        title: 'برنامج عرض تلفزيوني (Reality Show)',
+        marks: '١٠ درجات',
+        mode: 'فعالية كبرى (مرة في الموسم)',
+        audience: 'أكبر عدد ممكن من طلاب النادي العربي كمشاركين + بقية الطلاب كجمهور.',
+        steps: [
+          'تقديم البرنامج بالكامل باللغة العربية من البداية إلى النهاية.',
+          'تقسيم البرنامج إلى فقرات حماسية ومبتكرة لتنمية مهارات التحدث (مسابقة، تمثيل أدوار، أسئلة سريعة).',
+          'إتاحة الفرصة لأكبر عدد من الطلاب للمشاركة.'
+        ],
+        roles: {
+          main: 'تجهيز القاعة الكبرى والصوتيات واللجنة التحكيمية.',
+          second: 'التصوير المرئي والفوتوغرافي وإدارة الوقت.',
+          convener: 'إعداد السيناريو والفرق وتدريب مقدمي البرنامج.'
+        },
+        proof: 'صور ومقطع فيديو قصير مع التقرير إلى المشرف حميد فيضي.'
+      },
+      {
+        id: 'ar_literary', club: 'arabic', venueKey: 'common', date: '2027-03-30',
+        title: 'الحفلة الأدبية',
+        marks: '١٠ درجات',
+        mode: 'حفل أدبي (ساعة واحدة على الأقل)',
+        audience: 'أعضاء النادي العربي كمشاركين + جميع طلاب الكلية كجمهور مستمع.',
+        steps: [
+          'أن لا تقل مدة الحفل عن ساعة واحدة كاملة.',
+          'إلى جانب الخطب والأناشيد، يجب إدراج الفقرات الأربع الإلزامية:',
+          '١) المحادثة  ٢) تقديم الكتاب  ٣) تقديم الورقة  ٤) الخطاب النقدي.'
+        ],
+        roles: {
+          main: 'تنظيم الجدول الزمني وحجز القاعة ودعوة الأساتذة.',
+          second: 'تجهيز المنصة والتأكد من إدراج الفقرات الأربع الإلزامية.',
+          convener: 'توزيع الفقرات وتدريب الطلاب على الإلقاء والعرض.'
+        },
+        proof: 'صور الحفل وقائمة الفقرات مع التقرير إلى المشرف حميد فيضي.'
+      },
+
+      // ====== ENGLISH CLUB (100% English) ======
+      {
+        id: 'en_vocab_1', club: 'english', venueKey: 'english', date: '2027-01-14',
+        title: 'Daily Reading & Vocabulary Quiz #1',
+        marks: '5 / 10 Marks',
+        mode: 'Individual Activity',
+        audience: 'All English Club members (individual participation).',
+        steps: [
+          'Students read English newspapers, articles, or short stories daily.',
+          'Collect unfamiliar words with meanings, synonyms, and antonyms in a notebook.',
+          'Conduct the first monthly vocabulary quiz based on collected words.',
+          'Record individual scores for final Phase II assessment.'
+        ],
+        roles: {
+          main: 'Approve quiz questions and verify reading records.',
+          second: 'Compile score sheets and notebook documentation.',
+          convener: 'Send daily reading reminders and run the quiz.'
+        },
+        proof: 'Notebook photos, quiz sheet, and score list kept for Rashid Faizy.'
+      },
+      {
+        id: 'en_story', club: 'english', venueKey: 'english', date: '2027-01-28',
+        title: 'The Art of Storytelling',
+        marks: '10 Marks',
+        mode: 'Group Activity',
+        audience: 'All English Club members (4–5 mins per storyteller/group).',
+        steps: [
+          'Select engaging stories, real-life incidents, or inspiring personal experiences.',
+          'Focus on vocabulary, expressions, voice modulation, and natural gestures.',
+          'Ensure equal speaking opportunities for all club members.',
+          'Evaluate clarity, fluency, and presentation impact.'
+        ],
+        roles: {
+          main: 'Manage event timing and provide encouraging feedback.',
+          second: 'Capture photos, short clips, and participant list.',
+          convener: 'Guide story selection and lead brief practice runs.'
+        },
+        proof: 'Event photos, attendance list, and brief summary report.'
+      },
+      {
+        id: 'en_podcast', club: 'english', venueKey: 'english', date: '2027-02-24',
+        title: 'Voice of the Campus – Podcast',
+        marks: '10 Marks',
+        mode: 'Individual (Vacation)',
+        audience: 'Each English Club student submits an individual audio episode.',
+        steps: [
+          'Choose a format: interview, book review, news update, storytelling, or presentation.',
+          'Record a short audio episode focusing on clear pronunciation and fluency.',
+          'Submit preferably during the Ramadan vacation via WhatsApp group.'
+        ],
+        roles: {
+          main: 'Announce submission window and quality guidelines.',
+          second: 'Organize and archive all audio submissions by name.',
+          convener: 'Support students with scripting and pronunciation tips.'
+        },
+        proof: 'Collected audio files and complete submission tracker.'
+      },
+      {
+        id: 'en_bio', club: 'english', venueKey: 'english', date: '2027-03-23',
+        title: 'Lives That Inspire – Biographies',
+        marks: '10 Marks',
+        mode: 'Combined (Individual + Book)',
+        audience: 'All English Club members contribute and present their sketch.',
+        steps: [
+          'Each student selects an eminent writer, scientist, reformer, or leader.',
+          'Write and present a short biographical sketch in English.',
+          'Compile, edit, and publish all write-ups as a single bound document.'
+        ],
+        roles: {
+          main: 'Oversee final bound book release and submission.',
+          second: 'Coordinate layout, proofreading, and compilation.',
+          convener: 'Collect all write-ups and host presentation session.'
+        },
+        proof: 'Photos of the bound compilation book and student presentations.'
+      },
+      {
+        id: 'en_vocab_2', club: 'english', venueKey: 'english', date: '2027-04-06',
+        title: 'Daily Reading & Vocabulary Quiz #2',
+        marks: '5 / 10 Marks',
+        mode: 'Individual Activity',
+        audience: 'All English Club members.',
+        steps: [
+          'Conduct the second monthly quiz from newly collected words.',
+          'Combine Quiz #1 and Quiz #2 scores for the total 10 marks.'
+        ],
+        roles: {
+          main: 'Verify final cumulative vocabulary scores.',
+          second: 'Update master mark sheet and documentation.',
+          convener: 'Conduct quiz and announce top scorers.'
+        },
+        proof: 'Combined quiz results sheet and session photos.'
+      },
+      {
+        id: 'en_assembly', club: 'english', venueKey: 'common', date: '2027-04-14',
+        title: 'English Language Assembly',
+        marks: '10 Marks',
+        mode: 'Common Assembly (Group)',
+        audience: 'English Club members perform; all college students attend as audience.',
+        steps: [
+          'Run the entire assembly strictly in English.',
+          'Include Thought for the Day, News Reading, Word of the Day, short speeches, and a quiz or language corner.',
+          'Assign segments so every club member participates.'
+        ],
+        roles: {
+          main: 'Reserve assembly slot, stage, and microphone setup.',
+          second: 'Document photos, video, and segment checklist.',
+          convener: 'Assign all roles and lead full rehearsal beforehand.'
+        },
+        proof: 'Assembly photos, segment list, and final report.'
+      },
+
+      // ====== URDU CLUB (100% Urdu) ======
+      {
+        id: 'ur_newspaper', club: 'urdu', venueKey: 'urdu', date: '2027-01-12',
+        title: 'اردو اخبار کی تیاری (قلمی)',
+        marks: '١٥ نمبر',
+        mode: 'گروپ سرگرمی',
+        audience: 'اردو کلب کے تمام طلباء (بطور ایڈیٹر، رپورٹر اور خطاط)۔',
+        steps: [
+          'طلباء میں ادارت، خبریں، کالم اور خطاطی کی ذمہ داریاں تقسیم کریں۔',
+          'اردو زبان میں خوبصورت اور معیاری ہاتھ سے لکھا ہوا (قلمی) اخبار تیار کریں۔',
+          'تصحیح کے بعد واضح تصویر لے کر مانیٹر کو ارسال کریں۔'
+        ],
+        roles: {
+          main: 'مواد کی جانچ اور نمائش کی منظوری دینا۔',
+          second: 'اخبار اور تیاری کے مراحل کی واضح تصاویر محفوظ کرنا۔',
+          convener: 'کاغذ اور قلم فراہم کر کے بروقت اخبار مکمل کرانا۔'
+        },
+        proof: 'تیار شدہ قلمی اخبار کی واضح تصویر مانیٹر سیاد فیضی کو بھیجیں۔'
+      },
+      {
+        id: 'ur_video', club: 'urdu', venueKey: 'urdu', date: '2027-01-25',
+        title: 'اردو ویڈیو کی نمائش',
+        marks: '١٥ نمبر',
+        mode: 'کلب اسکریننگ',
+        audience: 'اردو کلب کے تمام طلباء (١٥–٢٥ شرکاء)۔',
+        steps: [
+          'اسلامی، اخلاقی اور ادارے کے نظریات سے ہم آہنگ معیاری اردو ویڈیو منتخب کریں۔',
+          'تمام اراکین کو ایک ساتھ بیٹھ کر ویڈیو دکھائیں۔',
+          'ویڈیو ختم ہونے پر اس کے مرکزی خیال اور اہم نکات کا تعارف کروائیں۔'
+        ],
+        roles: {
+          main: 'ویڈیو کی منظوری اور کمرہ/پروجیکٹر کی سہولت یقینی بنانا۔',
+          second: 'پروگرام کی تصویر اور رپورٹ کا ریکارڈ رکھنا۔',
+          convener: 'ویڈیو، آواز کا انتظام اور مرکزی خیال کی پیشکش کرانا۔'
+        },
+        proof: 'اس پروگرام کی تصویر مانیٹر سیاد فیضی کو ارسال کریں۔'
+      },
+      {
+        id: 'ur_poster', club: 'urdu', venueKey: 'urdu', date: '2027-02-12',
+        title: 'آن لائن اردو ڈیجیٹل پوسٹر مقابلہ',
+        marks: '٢٠ نمبر',
+        mode: 'رمضان اسپیشل (آن لائن)',
+        audience: 'اردو کلب کے تمام طلباء گھر بیٹھے آن لائن شرکت کریں۔',
+        steps: [
+          'موضوع: رمضان المبارک کا پیغام، مختصر اردو شعر یا اخلاقی قول۔',
+          'پوسٹر خالصتاً اردو زبان میں ڈیجیٹل انداز میں تیار کیا جائے۔',
+          'مقررہ وقت پر نتائج کا اعلان کریں اور شواہد مانیٹر کو بھیجیں۔'
+        ],
+        roles: {
+          main: 'ججز کا انتخاب اور فاتحین کا اعلان کرنا۔',
+          second: 'تمام پوسٹرز جمع کر کے منتخب پوسٹرز کا فولڈر بنانا۔',
+          convener: 'واٹس ایپ گروپ میں اعلان اور انٹریز کی وصولی۔'
+        },
+        proof: 'منتخب پوسٹرز، فاتحین کی تفصیلات اور جھلکیاں سیاد فیضی کو بھیجیں۔'
+      },
+      {
+        id: 'ur_letter', club: 'urdu', venueKey: 'urdu', date: '2027-03-16',
+        title: 'خطوط نویسی',
+        marks: '١٥ نمبر',
+        mode: 'کلب سرگرمی',
+        audience: 'اردو کلب کے تمام طلباء۔',
+        steps: [
+          'رسمی یا غیر رسمی موضوع دیں (مثلاً والدین کے نام، دوست کے نام یا پرنسپل کے نام درخواست)۔',
+          'خط کا صحیح ڈھانچہ، زبان کی شائستگی اور مقصد کی وضاحت پر توجہ دیں۔',
+          'مکمل ہونے پر تصویر اور تاریخ سمیت تحریری رپورٹ تیار کریں۔'
+        ],
+        roles: {
+          main: 'موضوع کی منظوری اور جانچ پڑتال کی نگرانی۔',
+          second: 'پروگرام کی تصویر اور تاریخ کے ساتھ تحریری رپورٹ کی تصویر۔',
+          convener: 'ڈھانچہ سمجھانا اور تمام طلباء سے خطوط جمع کرنا۔'
+        },
+        proof: 'تصویر اور تاریخ کے ساتھ تحریری رپورٹ کی تصویر سیاد فیضی کو بھیجیں۔'
+      },
+      {
+        id: 'ur_poetry', club: 'urdu', venueKey: 'urdu', date: '2027-04-09',
+        title: 'مشہور اردو اشعار کی قرات و تشریح',
+        marks: '١٥ نمبر',
+        mode: 'کلب سرگرمی',
+        audience: 'اردو کلب کے تمام طلباء۔',
+        steps: [
+          'علامہ اقبال یا کسی دوسرے معروف شاعر کے دو یا تین آسان اشعار منتخب کریں۔',
+          'ترنم یا درست تلفظ کے ساتھ سنائیں اور ان کا سادہ مفہوم بیان کریں۔',
+          'تلفظ، اعتماد اور مفہوم کی درستی کی بنیاد پر نمبر دیں۔'
+        ],
+        roles: {
+          main: 'حوصلہ افزائی اور نمبروں کی توثیق۔',
+          second: 'تصویر اور تاریخ کے ساتھ تحریری رپورٹ محفوظ کرنا۔',
+          convener: 'طلباء کو اشعار فراہم کرنا اور تلفظ کی مشق کرانا۔'
+        },
+        proof: 'تصویر اور تاریخ کے ساتھ تحریری رپورٹ کی تصویر سیاد فیضی کو بھیجیں۔'
+      },
+      {
+        id: 'ur_news', club: 'urdu', venueKey: 'common', date: '2027-04-20',
+        title: 'اردو خبر خوانی (مشترکہ مقام)',
+        marks: '٢٠ نمبر',
+        mode: 'عام اجتماع (تمام طلباء کے لیے)',
+        audience: 'کالج کا مشترکہ مقام جہاں تمام طلباء (تمام کلبوں کے) ایک ساتھ سن سکیں۔',
+        steps: [
+          'مشترکہ مقام (اسمبلی یا ہال) میں تمام طلباء کو یکجا کریں۔',
+          'ایک طالب علم اردو میں تیار کی گئی خبر بلند آواز اور واضح تلفظ سے پڑھ کر سنائے۔',
+          'تصویر اور تاریخ کے ساتھ تحریری رپورٹ تیار کریں۔'
+        ],
+        roles: {
+          main: 'تمام طلباء کو مشترکہ مقام پر جمع کرنے کا انتظام۔',
+          second: 'واضح تصویر اور تاریخ شدہ تحریری رپورٹ کی تصویر لینا۔',
+          convener: 'خبر کی تیاری اور قاری کی مشق مکمل کرانا۔'
+        },
+        proof: 'پروگرام کی تصویر اور تاریخ کے ساتھ تحریری رپورٹ کی تصویر سیاد فیضی کو بھیجیں۔'
+      }
+    ];
+
+    const DEFAULT_CONVENERS = [
+      { id: 'main', roleTitle: 'Main Coordinator', badge: 'Overall Lead', club: null, name: '', dept: '', phone: '', photo: '' },
+      { id: 'second', roleTitle: 'Second Coordinator', badge: 'Operations', club: null, name: '', dept: '', phone: '', photo: '' },
+      { id: 'arabic', roleTitle: 'Arabic Club Convener', badge: 'النادي العربي', club: 'arabic', name: '', dept: '', phone: '', photo: '' },
+      { id: 'english', roleTitle: 'English Club Convener', badge: 'English Club', club: 'english', name: '', dept: '', phone: '', photo: '' },
+      { id: 'urdu', roleTitle: 'Urdu Club Convener', badge: 'اردو کلب', club: 'urdu', name: '', dept: '', phone: '', photo: '' }
+    ];
+
+    const DEFAULT_STUDENTS = {
+      arabic: [
+        // Class 2 (14)
+        { id: 'ar_2_1', name: 'Shanil', roll: 'Class 2' },
+        { id: 'ar_2_2', name: 'Munawwar', roll: 'Class 2' },
+        { id: 'ar_2_3', name: 'Nabeel', roll: 'Class 2' },
+        { id: 'ar_2_4', name: 'Shadil', roll: 'Class 2' },
+        { id: 'ar_2_5', name: 'Swalih', roll: 'Class 2' },
+        { id: 'ar_2_6', name: 'Shamil', roll: 'Class 2' },
+        { id: 'ar_2_7', name: 'Ashmal', roll: 'Class 2' },
+        { id: 'ar_2_8', name: 'Shakir', roll: 'Class 2' },
+        { id: 'ar_2_9', name: 'Yaseen', roll: 'Class 2' },
+        { id: 'ar_2_10', name: 'Adil', roll: 'Class 2' },
+        { id: 'ar_2_11', name: 'Wasif', roll: 'Class 2' },
+        { id: 'ar_2_12', name: 'Rayyan', roll: 'Class 2' },
+        { id: 'ar_2_13', name: 'Sanan', roll: 'Class 2' },
+        { id: 'ar_2_14', name: 'Shabeen', roll: 'Class 2' },
+        // Class 3 (7)
+        { id: 'ar_3_1', name: 'Shanid', roll: 'Class 3' },
+        { id: 'ar_3_2', name: 'Shemveel', roll: 'Class 3' },
+        { id: 'ar_3_3', name: 'Zidan', roll: 'Class 3' },
+        { id: 'ar_3_4', name: 'Qasim', roll: 'Class 3' },
+        { id: 'ar_3_5', name: 'Muhyuddin', roll: 'Class 3' },
+        { id: 'ar_3_6', name: 'Minhaj', roll: 'Class 3' },
+        { id: 'ar_3_7', name: 'Hani Faqeeh', roll: 'Class 3' },
+        // Class 4 (17)
+        { id: 'ar_4_1', name: "Nu'man", roll: 'Class 4' },
+        { id: 'ar_4_2', name: 'Nafih', roll: 'Class 4' },
+        { id: 'ar_4_3', name: 'Dilshan', roll: 'Class 4' },
+        { id: 'ar_4_4', name: 'Sahil T', roll: 'Class 4' },
+        { id: 'ar_4_5', name: 'Sahil P', roll: 'Class 4' },
+        { id: 'ar_4_6', name: 'Mafaz', roll: 'Class 4' },
+        { id: 'ar_4_7', name: 'Jazeel', roll: 'Class 4' },
+        { id: 'ar_4_8', name: 'Farhan', roll: 'Class 4' },
+        { id: 'ar_4_9', name: 'Sahil M', roll: 'Class 4' },
+        { id: 'ar_4_10', name: 'Suwad', roll: 'Class 4' },
+        { id: 'ar_4_11', name: 'Shammas', roll: 'Class 4' },
+        { id: 'ar_4_12', name: 'Shamil P', roll: 'Class 4' },
+        { id: 'ar_4_13', name: 'Junais', roll: 'Class 4' },
+        { id: 'ar_4_14', name: 'Naseem', roll: 'Class 4' },
+        { id: 'ar_4_15', name: 'Akbar', roll: 'Class 4' },
+        { id: 'ar_4_16', name: 'Shalbin', roll: 'Class 4' },
+        { id: 'ar_4_17', name: 'Anshif', roll: 'Class 4' },
+        // Class 5 (9)
+        { id: 'ar_5_1', name: 'Afnan', roll: 'Class 5' },
+        { id: 'ar_5_2', name: 'Abdurahman', roll: 'Class 5' },
+        { id: 'ar_5_3', name: 'Hasbin', roll: 'Class 5' },
+        { id: 'ar_5_4', name: 'Faris M', roll: 'Class 5' },
+        { id: 'ar_5_5', name: 'Twaha', roll: 'Class 5' },
+        { id: 'ar_5_6', name: 'Swalih KT', roll: 'Class 5' },
+        { id: 'ar_5_7', name: 'Ajwad', roll: 'Class 5' },
+        { id: 'ar_5_8', name: 'Fuad', roll: 'Class 5' },
+        { id: 'ar_5_9', name: 'Minhaj', roll: 'Class 5' },
+        // Class 6 (13)
+        { id: 'ar_6_1', name: 'Swabih', roll: 'Class 6' },
+        { id: 'ar_6_2', name: 'Muflih', roll: 'Class 6' },
+        { id: 'ar_6_3', name: 'Sahil', roll: 'Class 6' },
+        { id: 'ar_6_4', name: 'Swabir', roll: 'Class 6' },
+        { id: 'ar_6_5', name: 'Sabith', roll: 'Class 6' },
+        { id: 'ar_6_6', name: 'Waqsith', roll: 'Class 6' },
+        { id: 'ar_6_7', name: 'Shahan', roll: 'Class 6' },
+        { id: 'ar_6_8', name: 'Jalal', roll: 'Class 6' },
+        { id: 'ar_6_9', name: 'Afnan', roll: 'Class 6' },
+        { id: 'ar_6_10', name: 'Nebhan', roll: 'Class 6' },
+        { id: 'ar_6_11', name: 'Farzeen', roll: 'Class 6' },
+        { id: 'ar_6_12', name: 'Shamil PK', roll: 'Class 6' },
+        { id: 'ar_6_13', name: 'Safwan KT', roll: 'Class 6' }
+      ],
+      english: [
+        // Class 2 (12)
+        { id: 'en_2_1', name: 'Murtala', roll: 'Class 2' },
+        { id: 'en_2_2', name: 'Adnan', roll: 'Class 2' },
+        { id: 'en_2_3', name: 'Linshiq', roll: 'Class 2' },
+        { id: 'en_2_4', name: 'Hisham', roll: 'Class 2' },
+        { id: 'en_2_5', name: 'Najwan', roll: 'Class 2' },
+        { id: 'en_2_6', name: 'Rizwan', roll: 'Class 2' },
+        { id: 'en_2_7', name: 'Rishan', roll: 'Class 2' },
+        { id: 'en_2_8', name: 'Hanan', roll: 'Class 2' },
+        { id: 'en_2_9', name: 'Ajad', roll: 'Class 2' },
+        { id: 'en_2_10', name: 'Hanan KP', roll: 'Class 2' },
+        { id: 'en_2_11', name: 'Najil', roll: 'Class 2' },
+        { id: 'en_2_12', name: 'Sayyid Ajzal', roll: 'Class 2' },
+        // Class 3 (14)
+        { id: 'en_3_1', name: 'Muzammil', roll: 'Class 3' },
+        { id: 'en_3_2', name: 'Tameem', roll: 'Class 3' },
+        { id: 'en_3_3', name: 'Sayyid Sabah', roll: 'Class 3' },
+        { id: 'en_3_4', name: 'Mushtaq', roll: 'Class 3' },
+        { id: 'en_3_5', name: 'Shanib', roll: 'Class 3' },
+        { id: 'en_3_6', name: 'Nasih', roll: 'Class 3' },
+        { id: 'en_3_7', name: 'Swalih', roll: 'Class 3' },
+        { id: 'en_3_8', name: 'Shihab', roll: 'Class 3' },
+        { id: 'en_3_9', name: 'Hassan', roll: 'Class 3' },
+        { id: 'en_3_10', name: 'Jasim', roll: 'Class 3' },
+        { id: 'en_3_11', name: 'Hisham', roll: 'Class 3' },
+        { id: 'en_3_12', name: 'Rabeeh', roll: 'Class 3' },
+        { id: 'en_3_13', name: 'Swalah', roll: 'Class 3' },
+        { id: 'en_3_14', name: 'Sayyid Rajih', roll: 'Class 3' },
+        // Class 4 (6)
+        { id: 'en_4_1', name: 'Raoof', roll: 'Class 4' },
+        { id: 'en_4_2', name: 'Swalih PP', roll: 'Class 4' },
+        { id: 'en_4_3', name: 'Sahl CP', roll: 'Class 4' },
+        { id: 'en_4_4', name: 'Ashkar Ali', roll: 'Class 4' },
+        { id: 'en_4_5', name: 'Minshad', roll: 'Class 4' },
+        { id: 'en_4_6', name: 'Danish', roll: 'Class 4' },
+        // Class 5 (7)
+        { id: 'en_5_1', name: 'Adil', roll: 'Class 5' },
+        { id: 'en_5_2', name: 'Adilshan', roll: 'Class 5' },
+        { id: 'en_5_3', name: 'Nasil', roll: 'Class 5' },
+        { id: 'en_5_4', name: 'Ameen', roll: 'Class 5' },
+        { id: 'en_5_5', name: 'Hadi', roll: 'Class 5' },
+        { id: 'en_5_6', name: 'Anas', roll: 'Class 5' },
+        { id: 'en_5_7', name: 'Nishal', roll: 'Class 5' },
+        // Class 6 (9)
+        { id: 'en_6_1', name: 'Jinan', roll: 'Class 6' },
+        { id: 'en_6_2', name: 'Jawad', roll: 'Class 6' },
+        { id: 'en_6_3', name: 'Raoof', roll: 'Class 6' },
+        { id: 'en_6_4', name: 'Shamil N', roll: 'Class 6' },
+        { id: 'en_6_5', name: 'Shamil M', roll: 'Class 6' },
+        { id: 'en_6_6', name: 'Falah', roll: 'Class 6' },
+        { id: 'en_6_7', name: 'Munawwar', roll: 'Class 6' },
+        { id: 'en_6_8', name: 'Zidan', roll: 'Class 6' },
+        { id: 'en_6_9', name: 'Fahad', roll: 'Class 6' }
+      ],
+      urdu: [
+        // Class 2 (7)
+        { id: 'ur_2_1', name: 'Rihan', roll: 'Class 2' },
+        { id: 'ur_2_2', name: 'Ali Jasim', roll: 'Class 2' },
+        { id: 'ur_2_3', name: 'Sawad', roll: 'Class 2' },
+        { id: 'ur_2_4', name: 'Naheel', roll: 'Class 2' },
+        { id: 'ur_2_5', name: 'Midlaj', roll: 'Class 2' },
+        { id: 'ur_2_6', name: 'Shahbas', roll: 'Class 2' },
+        { id: 'ur_2_7', name: 'Farhan', roll: 'Class 2' },
+        // Class 3 (8)
+        { id: 'ur_3_1', name: 'Sinan', roll: 'Class 3' },
+        { id: 'ur_3_2', name: 'Sahl', roll: 'Class 3' },
+        { id: 'ur_3_3', name: 'Suhail', roll: 'Class 3' },
+        { id: 'ur_3_4', name: 'Mashboob', roll: 'Class 3' },
+        { id: 'ur_3_5', name: 'Rishad', roll: 'Class 3' },
+        { id: 'ur_3_6', name: 'Faheem', roll: 'Class 3' },
+        { id: 'ur_3_7', name: 'Naseem Arshad', roll: 'Class 3' },
+        { id: 'ur_3_8', name: 'Bishrul Hafi', roll: 'Class 3' },
+        // Class 4 (7)
+        { id: 'ur_4_1', name: 'Sayyid Swalih', roll: 'Class 4' },
+        { id: 'ur_4_2', name: 'Amjad', roll: 'Class 4' },
+        { id: 'ur_4_3', name: 'Najih', roll: 'Class 4' },
+        { id: 'ur_4_4', name: 'Ajlan', roll: 'Class 4' },
+        { id: 'ur_4_5', name: 'Anas UP', roll: 'Class 4' },
+        { id: 'ur_4_6', name: 'Fadhl', roll: 'Class 4' },
+        { id: 'ur_4_7', name: 'Shabeeb', roll: 'Class 4' },
+        // Class 5 (9)
+        { id: 'ur_5_1', name: 'Anshif', roll: 'Class 5' },
+        { id: 'ur_5_2', name: 'Sinan K', roll: 'Class 5' },
+        { id: 'ur_5_3', name: 'Anees Rahman', roll: 'Class 5' },
+        { id: 'ur_5_4', name: 'Sofi', roll: 'Class 5' },
+        { id: 'ur_5_5', name: 'Shanib', roll: 'Class 5' },
+        { id: 'ur_5_6', name: 'Rafeeh', roll: 'Class 5' },
+        { id: 'ur_5_7', name: 'Sinan A', roll: 'Class 5' },
+        { id: 'ur_5_8', name: 'Shameem', roll: 'Class 5' },
+        { id: 'ur_5_9', name: 'Swalih M', roll: 'Class 5' },
+        // Class 6 (4)
+        { id: 'ur_6_1', name: 'Hisham', roll: 'Class 6' },
+        { id: 'ur_6_2', name: 'Safwan UK', roll: 'Class 6' },
+        { id: 'ur_6_3', name: 'Nejad', roll: 'Class 6' },
+        { id: 'ur_6_4', name: 'Shafnas', roll: 'Class 6' }
+      ]
+    };
+
+    const CLUB_CLASSES = ['All', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6'];
+
+    // State & Navigation Stack
+    let state = {
+      venues: JSON.parse(JSON.stringify(DEFAULT_VENUES)),
+      events: DEFAULT_EVENTS.map(e => ({ ...e, status: 'upcoming', proofSent: false })),
+      calMonth: 0,
+      selectedDay: '2027-01-05',
+      conveners: JSON.parse(JSON.stringify(DEFAULT_CONVENERS)),
+      students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS)),
+      attendance: {},
+      activeStudentClub: 'arabic',
+      activeStudentClass: 'All',
+      pinnacleScores: {}
+    };
+
+    // Each stack entry: { page: 'home' | 'calendar' | 'club' | 'detail' | 'roles' | 'setup', params?: {} }
+    let navStack = [{ page: 'home', params: {} }];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.venues) state.venues = parsed.venues;
+        if (Array.isArray(parsed.events)) {
+          const map = new Map(parsed.events.map(e => [e.id, e]));
+          state.events = DEFAULT_EVENTS.map(def => ({
+            ...def,
+            date: map.get(def.id)?.date || def.date,
+            status: map.get(def.id)?.status || 'upcoming',
+            proofSent: Boolean(map.get(def.id)?.proofSent)
+          }));
+        }
+        if (Array.isArray(parsed.conveners) && parsed.conveners.length === 5) {
+          state.conveners = parsed.conveners;
+        }
+        if (parsed.students && typeof parsed.students === 'object') {
+          state.students = {
+            arabic: Array.isArray(parsed.students.arabic) ? parsed.students.arabic : [],
+            english: Array.isArray(parsed.students.english) ? parsed.students.english : [],
+            urdu: Array.isArray(parsed.students.urdu) ? parsed.students.urdu : []
+          };
+        }
+        if (parsed.attendance && typeof parsed.attendance === 'object') {
+          state.attendance = parsed.attendance;
+        }
+        if (parsed.pinnacleScores && typeof parsed.pinnacleScores === 'object') {
+          state.pinnacleScores = parsed.pinnacleScores;
+        }
+      } catch (_) {}
+    }
+
+    // --- Firebase Cloud Firestore Live Sync (13 Users Real-Time) ---
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB8mK7czEV2w8PSDBl08gmnRzXZvbBcRg4",
+      authDomain: "language-wing.firebaseapp.com",
+      projectId: "language-wing",
+      storageBucket: "language-wing.firebasestorage.app",
+      messagingSenderId: "389695784565",
+      appId: "1:389695784565:web:73dfbbfd8bb7a4e4f99a3c"
+    };
+    const FIRESTORE_DOC_PATH = { col: 'languageWing', doc: 'term2_2026_27' };
+    let firestoreRef = null;
+    let isApplyingRemote = false;
+    let cloudPushTimer = null;
+
+    function setSyncUI(status, text) {
+      const pill = document.getElementById('syncStatusPill');
+      const dot = document.getElementById('syncStatusDot');
+      const txt = document.getElementById('syncStatusText');
+      if (!pill || !dot || !txt) return;
+      txt.textContent = text;
+      if (status === 'live') {
+        pill.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-soft';
+      } else if (status === 'saving') {
+        pill.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-indigo-500';
+      } else {
+        pill.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+      }
+    }
+
+    function buildSyncPayload() {
+      return {
+        venues: state.venues,
+        events: state.events.map(e => ({ id: e.id, date: e.date, status: e.status, proofSent: Boolean(e.proofSent) })),
+        conveners: state.conveners,
+        students: state.students,
+        attendance: state.attendance,
+        pinnacleScores: state.pinnacleScores,
+        updatedAt: Date.now()
+      };
+    }
+
+    function applyCloudPayload(parsed) {
+      if (!parsed || typeof parsed !== 'object') return;
+      if (parsed.venues) state.venues = parsed.venues;
+      if (Array.isArray(parsed.events)) {
+        const map = new Map(parsed.events.map(e => [e.id, e]));
+        state.events = DEFAULT_EVENTS.map(def => ({
+          ...def,
+          date: map.get(def.id)?.date || def.date,
+          status: map.get(def.id)?.status || 'upcoming',
+          proofSent: Boolean(map.get(def.id)?.proofSent)
+        }));
+      }
+      if (Array.isArray(parsed.conveners) && parsed.conveners.length === 5) {
+        state.conveners = parsed.conveners;
+      }
+      if (parsed.students && typeof parsed.students === 'object') {
+        state.students = {
+          arabic: Array.isArray(parsed.students.arabic) ? parsed.students.arabic : [],
+          english: Array.isArray(parsed.students.english) ? parsed.students.english : [],
+          urdu: Array.isArray(parsed.students.urdu) ? parsed.students.urdu : []
+        };
+      }
+      if (parsed.attendance && typeof parsed.attendance === 'object') {
+        state.attendance = parsed.attendance;
+      }
+      if (parsed.pinnacleScores && typeof parsed.pinnacleScores === 'object') {
+        state.pinnacleScores = parsed.pinnacleScores;
+      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSyncPayload())); } catch (_) {}
+    }
+
+    function pushToCloud() {
+      if (!firestoreRef || isApplyingRemote) return;
+      clearTimeout(cloudPushTimer);
+      setSyncUI('saving', 'Syncing...');
+      cloudPushTimer = setTimeout(() => {
+        firestoreRef.set(buildSyncPayload())
+          .then(() => setSyncUI('live', 'Live'))
+          .catch(() => setSyncUI('offline', 'Offline'));
+      }, 450);
+    }
+
+    function initFirebaseSync() {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.firestore) {
+          setSyncUI('offline', 'Offline');
+          return;
+        }
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        const db = firebase.firestore();
+        firestoreRef = db.collection(FIRESTORE_DOC_PATH.col).doc(FIRESTORE_DOC_PATH.doc);
+
+        firestoreRef.onSnapshot(
+          (snap) => {
+            if (!snap.exists) {
+              // Seed cloud DB on first run with all 143 students & schedule
+              firestoreRef.set(buildSyncPayload())
+                .then(() => setSyncUI('live', 'Live'))
+                .catch(() => setSyncUI('offline', 'Offline'));
+              return;
+            }
+            if (snap.metadata && snap.metadata.hasPendingWrites) {
+              setSyncUI('saving', 'Syncing...');
+              return;
+            }
+            const data = snap.data();
+            isApplyingRemote = true;
+            applyCloudPayload(data);
+            isApplyingRemote = false;
+            setSyncUI('live', 'Live');
+            // Avoid interrupting typing inside an active text/number input
+            const activeTag = (document.activeElement && document.activeElement.tagName) || '';
+            if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+              render();
+            }
+          },
+          () => setSyncUI('offline', 'Offline')
+        );
+      } catch (_) {
+        setSyncUI('offline', 'Offline');
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSyncPayload()));
+      } catch (_) {}
+      pushToCloud();
+    }
+
+    function currentView() {
+      return navStack[navStack.length - 1];
+    }
+
+    function pushView(page, params = {}) {
+      navStack.push({ page, params });
+      render();
+      document.getElementById('screenContent').scrollTop = 0;
+    }
+
+    function setRootView(page) {
+      navStack = [{ page, params: {} }];
+      render();
+      document.getElementById('screenContent').scrollTop = 0;
+    }
+
+    function goBack() {
+      if (navStack.length > 1) {
+        navStack.pop();
+        render();
+        document.getElementById('screenContent').scrollTop = 0;
+      }
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function buildWhatsAppURL(ev) {
+      const c = CLUBS[ev.club];
+      const msg = `${c.labels.waGreeting}\n• ${ev.title}\n• ${c.labels.date}: ${ev.date}\n• ${c.labels.venue}: ${state.venues[ev.venueKey].name}`;
+      return `https://wa.me/91${c.monitorPhone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function formatShortDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1];
+      return `${d} ${mon}`;
+    }
+
+    function statusChip(ev) {
+      const L = CLUBS[ev.club].labels;
+      if (ev.status === 'completed') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${L.completed}</span>`;
+      if (ev.status === 'in_progress') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${L.in_progress}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">${L.upcoming}</span>`;
+    }
+
+    const MARK_VALUES = {
+      ar_disc_1: 5, ar_debate_1: 5, ar_disc_2: 5, ar_debate_2: 5,
+      ar_podcast: 10, ar_reality: 10, ar_literary: 10,
+      en_vocab_1: 5, en_story: 10, en_podcast: 10, en_bio: 10,
+      en_vocab_2: 5, en_assembly: 10,
+      ur_newspaper: 15, ur_video: 15, ur_poster: 20,
+      ur_letter: 15, ur_poetry: 15, ur_news: 20
+    };
+
+    function getMarkValue(ev) {
+      return MARK_VALUES[ev.id] || 0;
+    }
+
+    function clubMarksStats(clubId) {
+      const list = state.events.filter(e => e.club === clubId);
+      const totalMarks = list.reduce((sum, e) => sum + getMarkValue(e), 0);
+      const earnedMarks = list
+        .filter(e => e.status === 'completed')
+        .reduce((sum, e) => sum + getMarkValue(e), 0);
+      const proofCount = list.filter(e => e.proofSent).length;
+      const done = list.filter(e => e.status === 'completed').length;
+      const pct = totalMarks ? Math.round((earnedMarks / totalMarks) * 100) : 0;
+      return { total: list.length, done, proofCount, totalMarks, earnedMarks, pct };
+    }
+
+    function totalMarksStats() {
+      const totalMarks = state.events.reduce((sum, e) => sum + getMarkValue(e), 0);
+      const earnedMarks = state.events
+        .filter(e => e.status === 'completed')
+        .reduce((sum, e) => sum + getMarkValue(e), 0);
+      const done = state.events.filter(e => e.status === 'completed').length;
+      const proofCount = state.events.filter(e => e.proofSent).length;
+      const pct = totalMarks ? Math.round((earnedMarks / totalMarks) * 100) : 0;
+      return { total: state.events.length, done, proofCount, totalMarks, earnedMarks, pct };
+    }
+
+    function clubStats(clubId) {
+      const list = state.events.filter(e => e.club === clubId);
+      const done = list.filter(e => e.status === 'completed').length;
+      return { total: list.length, done, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+    }
+
+    function updateChrome() {
+      const v = currentView();
+      const backBtn = document.getElementById('backBtn');
+      const backLabel = document.getElementById('backLabel');
+      const title = document.getElementById('headerTitle');
+      const sub = document.getElementById('headerSubtitle');
+      const titleWrap = document.getElementById('headerTitleWrap');
+
+      backBtn.classList.toggle('hidden', navStack.length <= 1);
+      titleWrap.className = 'min-w-0';
+
+      if (v.page === 'home') {
+        title.textContent = 'Language Wing';
+        sub.textContent = 'CJJC Term 2 • Dec 25 – Apr 25';
+      } else if (v.page === 'calendar') {
+        title.textContent = 'Calendar';
+        sub.textContent = `${MONTHS[state.calMonth].label} • ${MONTHS[state.calMonth].tag}`;
+        backLabel.textContent = 'Back';
+      } else if (v.page === 'club') {
+        const c = CLUBS[v.params.club];
+        backLabel.textContent = c.backLabel;
+        title.textContent = c.name;
+        sub.textContent = `${c.marksLabel} • ${c.monitorName}`;
+        titleWrap.className = `min-w-0 ${c.langClass}`;
+      } else if (v.page === 'detail') {
+        const ev = state.events.find(e => e.id === v.params.eventId);
+        const c = CLUBS[ev.club];
+        backLabel.textContent = c.backLabel;
+        title.textContent = c.name;
+        sub.textContent = formatShortDate(ev.date);
+      } else if (v.page === 'dashboard') {
+        title.textContent = 'Progress Dashboard';
+        sub.textContent = 'Marks Overview • Total 200 Marks';
+        backLabel.textContent = 'Back';
+      } else if (v.page === 'club_progress') {
+        const c = CLUBS[v.params.club];
+        const ms = clubMarksStats(v.params.club);
+        backLabel.textContent = c.backLabel;
+        title.textContent = `${c.name} • ${c.labels.progressTitle}`;
+        sub.textContent = `${ms.earnedMarks} / ${ms.totalMarks}`;
+        titleWrap.className = `min-w-0 ${c.langClass}`;
+      } else if (v.page === 'conveners') {
+        title.textContent = 'Conveners';
+        sub.textContent = 'Profiles & Photo Cards';
+        backLabel.textContent = 'Back';
+      } else if (v.page === 'students') {
+        title.textContent = 'Students';
+        sub.textContent = 'Club Rosters & Attendance Book';
+        backLabel.textContent = 'Back';
+      } else if (v.page === 'attendance') {
+        const ev = state.events.find(e => e.id === v.params.eventId);
+        const c = CLUBS[ev.club];
+        backLabel.textContent = c.backLabel;
+        title.textContent = 'Attendance Book';
+        sub.textContent = formatShortDate(ev.date);
+      } else if (v.page === 'pinnacle') {
+        title.textContent = 'The Pinnacle 26–27';
+        sub.textContent = 'Top 10 Award Leaderboard';
+        backLabel.textContent = 'Back';
+      } else if (v.page === 'pinnacle_detail') {
+        title.textContent = 'Pinnacle Scorecard';
+        sub.textContent = 'Photo • Exam • Attendance';
+        backLabel.textContent = 'Back';
+      } else if (v.page === 'roles') {
+        title.textContent = 'Roles & Duties';
+        sub.textContent = '2 Coordinators • 3 Club Conveners';
+        backLabel.textContent = 'Back';
+      } else if (v.page === 'setup') {
+        title.textContent = 'Venues & Contacts';
+        sub.textContent = '1 Student = 1 Club Policy';
+        backLabel.textContent = 'Back';
+      }
+
+      // Highlight active bottom tab
+      const rootPage = navStack[0].page;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.root === rootPage;
+        btn.className = `nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl transition ${active ? 'text-slate-900 bg-slate-100' : 'text-slate-400 hover:text-slate-700'}`;
+      });
+      const currentPg = v.page;
+      document.querySelectorAll('.side-tab').forEach(btn => {
+        const active = btn.dataset.side === currentPg || (currentPg === 'pinnacle_detail' && btn.dataset.side === 'pinnacle') || (currentPg === 'attendance' && btn.dataset.side === 'students') || (currentPg === 'club_progress' && btn.dataset.side === 'dashboard');
+        btn.className = `side-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`;
+      });
+    }
+
+    function renderHome() {
+      const doneAll = state.events.filter(e => e.status === 'completed').length;
+      const totalAll = state.events.length;
+      const nextEv = [...state.events].filter(e => e.status !== 'completed').sort((a,b) => a.date.localeCompare(b.date))[0];
+      const pctAll = totalAll ? Math.round((doneAll / totalAll) * 100) : 0;
+      const todayISO = getTodayISO();
+      const overdueEvents = state.events
+        .filter(e => e.date < todayISO && e.status !== 'completed')
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const pendingProofEvents = state.events
+        .filter(e => e.status === 'completed' && !e.proofSent)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const remindersHTML = (overdueEvents.length || pendingProofEvents.length) ? `
+        <div class="space-y-2">
+          ${overdueEvents.length ? `
+            <div class="bg-rose-50 rounded-3xl p-3.5 border border-rose-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
+                  <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                  Overdue Reminders (${overdueEvents.length})
+                </span>
+                <span class="text-[10px] font-bold text-rose-600">Action needed</span>
+              </div>
+              <div class="space-y-1.5">
+                ${overdueEvents.slice(0, 3).map(ev => {
+                  const c = CLUBS[ev.club];
+                  return `
+                    <button type="button" data-open-event="${ev.id}" class="w-full bg-white rounded-2xl px-3 py-2 border border-rose-200/80 flex items-center justify-between gap-2 hover:bg-rose-50/50 transition">
+                      <span class="text-[11px] font-bold text-slate-900 truncate ${c.langClass}">${ev.title}</span>
+                      <span class="text-[10px] font-bold text-rose-700 shrink-0">${formatShortDate(ev.date)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+          ${pendingProofEvents.length ? `
+            <div class="bg-amber-50 rounded-3xl p-3.5 border border-amber-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  Send Proof to Monitor (${pendingProofEvents.length})
+                </span>
+                <span class="text-[10px] font-bold text-amber-700">WhatsApp</span>
+              </div>
+              <div class="space-y-1.5">
+                ${pendingProofEvents.slice(0, 3).map(ev => {
+                  const c = CLUBS[ev.club];
+                  return `
+                    <button type="button" data-open-event="${ev.id}" class="w-full bg-white rounded-2xl px-3 py-2 border border-amber-200/80 flex items-center justify-between gap-2 hover:bg-amber-50/50 transition">
+                      <span class="text-[11px] font-bold text-slate-900 truncate ${c.langClass}">${ev.title}</span>
+                      <span class="text-[10px] font-bold text-amber-700 shrink-0">Tap</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+
+      const clubCards = ['arabic', 'english', 'urdu'].map(id => {
+        const c = CLUBS[id];
+        const st = clubStats(id);
+        return `
+          <button type="button" data-open-club="${id}" class="w-full text-left rounded-3xl p-4 bg-gradient-to-br ${c.theme.grad} text-white shadow-sm hover:shadow-md transition active:scale-[0.99] flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1 ${c.dir === 'rtl' ? 'text-right' : 'text-left'}">
+              <div class="${c.langClass} text-lg font-extrabold leading-snug">${c.name}</div>
+              <div class="text-[11px] text-white/85 font-medium mt-0.5 ${c.dir === 'rtl' ? 'text-right' : ''}">${st.done}/${st.total} • ${c.marksLabel}</div>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <i data-lucide="arrow-up-right" class="w-5 h-5 text-white"></i>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-4 page-enter">
+          <!-- Compact Progress Hero -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-500">Term 2 Progress</span>
+              <span class="text-xs font-extrabold text-slate-900">${doneAll} / ${totalAll} (${pctAll}%)</span>
+            </div>
+            <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-slate-900 rounded-full transition-all duration-300" style="width:${pctAll}%"></div>
+            </div>
+            <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Next Up</div>
+                ${nextEv ? `
+                  <div class="text-xs font-bold text-slate-900 truncate mt-0.5 ${CLUBS[nextEv.club].langClass}">${nextEv.title}</div>
+                  <div class="text-[11px] text-slate-500">${formatShortDate(nextEv.date)} • ${CLUBS[nextEv.club].englishName}</div>
+                ` : `<div class="text-xs font-bold text-emerald-700 mt-0.5">All activities completed!</div>`}
+              </div>
+              ${nextEv ? `
+                <button type="button" data-open-event="${nextEv.id}" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">Open</button>
+              ` : ''}
+            </div>
+          </div>
+
+          ${remindersHTML}
+
+          <!-- 3 Native-Language Club Buttons -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Clubs</span>
+              <span class="text-[10px] font-semibold text-slate-400">Tap to open in club language</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              ${clubCards}
+            </div>
+          </div>
+
+          <!-- Quick Navigation Grid (Calendar, Progress Dashboard, Roles) -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button type="button" data-go="calendar" class="bg-white rounded-3xl p-3 border border-slate-200/80 shadow-sm hover:bg-slate-50 transition text-left active:scale-[0.98]">
+              <div class="w-8 h-8 rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-2">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-900">Calendar</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Jan – Apr</div>
+            </button>
+            <button type="button" data-go="dashboard" class="bg-white rounded-3xl p-3 border border-emerald-200 shadow-sm hover:bg-emerald-50/40 transition text-left active:scale-[0.98]">
+              <div class="w-8 h-8 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mb-2">
+                <i data-lucide="pie-chart" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-900">Dashboard</div>
+              <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">200 Marks</div>
+            </button>
+            <button type="button" data-go="roles" class="bg-white rounded-3xl p-3 border border-slate-200/80 shadow-sm hover:bg-slate-50 transition text-left active:scale-[0.98]">
+              <div class="w-8 h-8 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-2">
+                <i data-lucide="shield" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-900">Roles</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Duties</div>
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-push="conveners" class="bg-white rounded-3xl p-3 border border-slate-200/80 shadow-sm hover:bg-slate-50 transition text-left active:scale-[0.98]">
+              <div class="w-8 h-8 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center mb-2">
+                <i data-lucide="contact" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-900">Conveners</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Profiles</div>
+            </button>
+            <button type="button" data-push="students" class="bg-white rounded-3xl p-3 border border-slate-200/80 shadow-sm hover:bg-slate-50 transition text-left active:scale-[0.98]">
+              <div class="w-8 h-8 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center mb-2">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-900">Students</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Attendance</div>
+            </button>
+            <button type="button" data-push="pinnacle" class="bg-gradient-to-br from-slate-900 to-amber-950 text-white rounded-3xl p-3 border border-amber-500/40 shadow-sm hover:brightness-110 transition text-left active:scale-[0.98]">
+              <div class="w-8 h-8 rounded-2xl bg-amber-400 text-slate-900 flex items-center justify-center mb-2">
+                <i data-lucide="trophy" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs font-extrabold text-amber-200">Pinnacle</div>
+              <div class="text-[10px] text-amber-100/80 mt-0.5">Top 10</div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendar() {
+      const mObj = MONTHS[state.calMonth];
+      const { year, month } = mObj;
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const monthEvents = state.events.filter(e => {
+        const [ey, em] = e.date.split('-').map(Number);
+        return ey === year && (em - 1) === month;
+      });
+
+      const dayCells = [];
+      for (let i = 0; i < firstDay; i++) dayCells.push('<div></div>');
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const evs = monthEvents.filter(e => e.date === iso);
+        const isSelected = state.selectedDay === iso;
+        const isAfterCutoff = year === 2027 && month === 3 && d > 25;
+
+        dayCells.push(`
+          <button type="button" data-pick-day="${iso}" class="h-11 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition active:scale-95 ${isSelected ? 'bg-slate-900 text-white shadow-sm' : 'hover:bg-slate-100 text-slate-800'} ${isAfterCutoff ? 'opacity-35' : ''}">
+            <span class="text-xs font-bold leading-none">${d}</span>
+            <div class="flex items-center gap-0.5 h-1.5">
+              ${evs.map(e => `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : CLUBS[e.club].theme.dot}"></span>`).join('')}
+            </div>
+          </button>
+        `);
+      }
+
+      const dayEvents = state.events
+        .filter(e => e.date === state.selectedDay)
+        .sort((a,b) => a.date.localeCompare(b.date));
+
+      const sortedMonthEvents = [...monthEvents].sort((a,b) => a.date.localeCompare(b.date));
+
+      return `
+        <div class="space-y-4 page-enter">
+          <!-- Month Selector Pills -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${MONTHS.map((m, idx) => `
+              <button type="button" data-pick-month="${idx}" class="whitespace-nowrap px-3.5 py-2 rounded-2xl text-xs font-bold transition ${idx === state.calMonth ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'}">
+                ${m.short}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Month Grid Card -->
+          <div class="bg-white rounded-3xl p-3.5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3 px-1">
+              <div class="text-sm font-extrabold text-slate-900">${mObj.label}</div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${state.calMonth === 1 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${mObj.tag}</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-1.5">
+              <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+            </div>
+            <div class="grid grid-cols-7 gap-1">
+              ${dayCells.join('')}
+            </div>
+            <div class="flex items-center justify-center gap-4 mt-3 pt-2.5 border-t border-slate-100 text-[10px] font-semibold text-slate-500">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Arabic</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>English</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Urdu</span>
+            </div>
+          </div>
+
+          <!-- Events for Selected Date (or all month events if none) -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-500 px-1">
+              ${dayEvents.length ? `${formatShortDate(state.selectedDay)} Schedule` : `${mObj.label} Schedule (${sortedMonthEvents.length})`}
+            </div>
+            ${(dayEvents.length ? dayEvents : sortedMonthEvents).map(ev => {
+              const c = CLUBS[ev.club];
+              return `
+                <button type="button" data-open-event="${ev.id}" class="w-full bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm hover:bg-slate-50 transition flex items-center justify-between gap-3 active:scale-[0.99]">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="w-11 h-11 rounded-2xl ${c.theme.soft} ${c.theme.text} flex flex-col items-center justify-center shrink-0 border ${c.theme.border}">
+                      <span class="text-xs font-extrabold leading-none">${Number(ev.date.split('-')[2])}</span>
+                      <span class="text-[9px] font-bold uppercase mt-0.5">${MONTHS[Number(ev.date.split('-')[1]) - 1].short}</span>
+                    </div>
+                    <div class="min-w-0 flex-1 ${c.langClass}">
+                      <div class="text-xs font-bold text-slate-900 truncate">${ev.title}</div>
+                      <div class="mt-1 flex items-center gap-1.5 ${c.dir === 'rtl' ? 'justify-start' : ''}">${statusChip(ev)}</div>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderClub(clubId) {
+      const c = CLUBS[clubId];
+      const L = c.labels;
+      const list = state.events.filter(e => e.club === clubId).sort((a,b) => a.date.localeCompare(b.date));
+      const st = clubStats(clubId);
+
+      return `
+        <div class="space-y-3.5 page-enter ${c.langClass}">
+          <!-- Club Summary Card -->
+          <div class="rounded-3xl p-4 bg-gradient-to-br ${c.theme.grad} text-white shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xl font-extrabold">${c.name}</div>
+                <div class="text-xs text-white/85 mt-0.5">${L.monitor}: ${c.monitorName} (${c.monitorPhone})</div>
+              </div>
+              <div class="px-3 py-1 rounded-2xl bg-white/20 text-xs font-extrabold shrink-0">${c.marksLabel}</div>
+            </div>
+            <div class="mt-3 pt-3 border-t border-white/20 text-xs text-white/90 flex items-center justify-between">
+              <span>${L.venue}: ${state.venues[clubId].name}</span>
+              <span class="font-extrabold">${st.done}/${st.total}</span>
+            </div>
+          </div>
+
+          <div class="text-xs font-bold text-slate-500 px-1">${L.programs} — ${L.editHint}</div>
+
+          <!-- Clean Program List Cards (100% Native Club Language) -->
+          <div class="space-y-2.5">
+            ${list.map(ev => `
+              <button type="button" data-open-event="${ev.id}" class="w-full bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:bg-slate-50 transition flex items-center justify-between gap-3 active:scale-[0.99] ${c.dir === 'rtl' ? 'text-right' : 'text-left'}">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-bold text-slate-900 leading-snug">${ev.title}</div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-500">
+                    <span class="font-bold text-slate-700">${formatShortDate(ev.date)}</span>
+                    <span>•</span>
+                    <span>${ev.marks}</span>
+                    <span>${statusChip(ev)}</span>
+                    ${ev.proofSent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">WhatsApp ✓</span>` : ''}
+                  </div>
+                </div>
+                <i data-lucide="${c.dir === 'rtl' ? 'chevron-left' : 'chevron-right'}" class="w-4 h-4 text-slate-400 shrink-0"></i>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDetail(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (!ev) return '';
+      const c = CLUBS[ev.club];
+      const L = c.labels;
+
+      return `
+        <div class="space-y-3.5 page-enter ${c.langClass}">
+          <!-- Header Card -->
+          <div class="bg-white rounded-3xl p-4 border ${c.theme.border} shadow-sm">
+            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${c.theme.badge}">${c.name}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white">${ev.marks}</span>
+            </div>
+            <h2 class="text-base font-extrabold text-slate-900 leading-snug">${ev.title}</h2>
+            <p class="text-xs text-slate-500 mt-1">${L.mode}: ${ev.mode}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${L.venue}: <strong class="text-slate-800">${state.venues[ev.venueKey].name}</strong></p>
+          </div>
+
+          <!-- Flexible Date & Status Editor -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">${L.date}</label>
+                <input id="detailDateInput" type="date" min="2026-12-25" max="2027-04-25" value="${ev.date}" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" dir="ltr" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">${L.status}</label>
+                <select id="detailStatusSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900">
+                  <option value="upcoming" ${ev.status === 'upcoming' ? 'selected' : ''}>${L.upcoming}</option>
+                  <option value="in_progress" ${ev.status === 'in_progress' ? 'selected' : ''}>${L.in_progress}</option>
+                  <option value="completed" ${ev.status === 'completed' ? 'selected' : ''}>${L.completed}</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="saveDetailBtn" type="button" data-save-event="${ev.id}" class="py-2.5 rounded-2xl text-white text-xs font-bold transition active:scale-[0.99] ${c.theme.btn}">${L.save}</button>
+              <button type="button" data-open-attendance="${ev.id}" class="py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition active:scale-[0.99] inline-flex items-center justify-center gap-1.5">
+                <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+                <span>${L.markAttendance}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Audience -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="text-xs font-extrabold text-slate-900 mb-1">${L.audience}</div>
+            <p class="text-xs text-slate-700 leading-relaxed">${ev.audience}</p>
+          </div>
+
+          <!-- Step-by-step Execution Guide -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="text-xs font-extrabold text-slate-900 mb-2">${L.steps}</div>
+            <ol class="space-y-2 text-xs text-slate-700 leading-relaxed list-decimal list-inside">
+              ${ev.steps.map(s => `<li>${s}</li>`).join('')}
+            </ol>
+          </div>
+
+          <!-- Roles -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-2">
+            <div class="text-xs font-extrabold text-slate-900 mb-1">${L.roles}</div>
+            <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] font-bold text-slate-900">${L.mainRole}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${ev.roles.main}</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] font-bold text-slate-900">${L.secondRole}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${ev.roles.second}</div>
+            </div>
+            <div class="p-2.5 rounded-2xl ${c.theme.soft} border ${c.theme.border}">
+              <div class="text-[11px] font-bold ${c.theme.text}">${L.convRole}</div>
+              <div class="text-xs text-slate-700 mt-0.5">${ev.roles.convener}</div>
+            </div>
+          </div>
+
+          <!-- Proof / Monitor Submission + Direct WhatsApp -->
+          <div class="rounded-3xl p-4 ${c.theme.soft} border ${c.theme.border} space-y-3">
+            <div>
+              <div class="text-xs font-extrabold ${c.theme.text} mb-1">${L.proof}</div>
+              <p class="text-xs text-slate-800 leading-relaxed">${ev.proof}</p>
+            </div>
+            <a href="${buildWhatsAppURL(ev)}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-2xl bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.99]">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span>${L.sendWA} (${c.monitorPhone})</span>
+            </a>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white border ${c.theme.border} cursor-pointer select-none">
+              <input id="detailProofCheckbox" type="checkbox" data-toggle-proof="${ev.id}" ${ev.proofSent ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded" />
+              <span class="text-xs font-bold text-slate-800">${L.proofSent}</span>
+            </label>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      const grand = totalMarksStats();
+      const R = 58;
+      const C = 2 * Math.PI * R;
+      const ringColor = grand.pct >= 75 ? '#10b981' : grand.pct >= 40 ? '#6366f1' : '#f59e0b';
+
+      const cards = ['arabic', 'english', 'urdu'].map(id => {
+        const c = CLUBS[id];
+        const ms = clubMarksStats(id);
+        const r = 24;
+        const circ = 2 * Math.PI * r;
+        const strokeCol = id === 'arabic' ? '#059669' : id === 'english' ? '#4f46e5' : '#d97706';
+        return `
+          <button type="button" data-open-club-progress="${id}" class="w-full bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition active:scale-[0.99] text-left space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="relative w-14 h-14 shrink-0">
+                  <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+                    <circle cx="30" cy="30" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="6"></circle>
+                    <circle class="ring-progress" data-target-offset="${(circ * (1 - ms.pct / 100)).toFixed(2)}" cx="30" cy="30" r="${r}" fill="none" stroke="${strokeCol}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${circ.toFixed(2)}"></circle>
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-slate-900"><span class="count-up" data-target="${ms.pct}">0</span>%</div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-slate-900 ${c.langClass}">${c.name}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${ms.done}/${ms.total} completed • ${ms.proofCount} sent</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-base font-extrabold text-slate-900"><span class="count-up" data-target="${ms.earnedMarks}">0</span><span class="text-xs font-semibold text-slate-400">/${ms.totalMarks}</span></div>
+                <div class="text-[10px] font-bold ${c.theme.text} flex items-center justify-end gap-0.5">
+                  Details <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                </div>
+              </div>
+            </div>
+            <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div class="bar-fill h-full rounded-full" data-target-width="${ms.pct}%" style="width:0%; background:${strokeCol}"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-4 page-enter">
+          <!-- Hero Animated Grand Total Gauge -->
+          <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-3xl p-5 shadow-md">
+            <div class="flex items-center justify-between gap-4">
+              <div class="space-y-1.5 min-w-0">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-slate-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-soft"></span>
+                  Live Marks Tracker
+                </div>
+                <div class="text-2xl font-extrabold leading-tight">
+                  <span class="count-up" data-target="${grand.earnedMarks}">0</span>
+                  <span class="text-sm font-semibold text-slate-400">/ ${grand.totalMarks}</span>
+                </div>
+                <div class="text-[11px] text-slate-300">
+                  ${grand.done} of ${grand.total} activities done • ${grand.proofCount} sent to Monitor
+                </div>
+              </div>
+              <div class="relative w-32 h-32 shrink-0">
+                <svg class="w-32 h-32 -rotate-90" viewBox="0 0 136 136">
+                  <circle cx="68" cy="68" r="${R}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="11"></circle>
+                  <circle class="ring-progress" data-target-offset="${(C * (1 - grand.pct / 100)).toFixed(2)}" cx="68" cy="68" r="${R}" fill="none" stroke="${ringColor}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${C.toFixed(2)}"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="text-2xl font-extrabold leading-none"><span class="count-up" data-target="${grand.pct}">0</span>%</span>
+                  <span class="text-[10px] text-slate-300 font-semibold mt-0.5">Total Score</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Club Progress Cards (Tap to drill in!) -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Club Breakdown</span>
+              <span class="text-[10px] font-semibold text-slate-400">Tap a club to inspect items</span>
+            </div>
+            ${cards}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderClubProgress(clubId) {
+      const c = CLUBS[clubId];
+      const L = c.labels;
+      const ms = clubMarksStats(clubId);
+      const list = state.events.filter(e => e.club === clubId).sort((a,b) => a.date.localeCompare(b.date));
+      const completedList = list.filter(e => e.status === 'completed');
+      const pendingList = list.filter(e => e.status !== 'completed');
+
+      const r = 34;
+      const circ = 2 * Math.PI * r;
+      const strokeCol = '#ffffff';
+
+      const renderRow = (ev, isDone) => `
+        <button type="button" data-open-event="${ev.id}" class="w-full bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm hover:bg-slate-50 transition flex items-center justify-between gap-3 active:scale-[0.99] ${c.dir === 'rtl' ? 'text-right' : 'text-left'}">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${ev.title}</div>
+            <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-slate-500">
+              <span class="font-bold text-slate-700">${formatShortDate(ev.date)}</span>
+              ${ev.proofSent ? `<span class="px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold">WhatsApp ✓</span>` : ''}
+            </div>
+          </div>
+          <div class="px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+            ${getMarkValue(ev)}
+          </div>
+        </button>
+      `;
+
+      return `
+        <div class="space-y-4 page-enter ${c.langClass}">
+          <!-- Animated Club Score Ring -->
+          <div class="rounded-3xl p-4 bg-gradient-to-br ${c.theme.grad} text-white shadow-md flex items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="text-xs text-white/80 font-bold">${L.earnedLabel}</div>
+              <div class="text-2xl font-extrabold">
+                <span class="count-up" data-target="${ms.earnedMarks}">0</span>
+                <span class="text-sm font-semibold text-white/75">/ ${ms.totalMarks}</span>
+              </div>
+              <div class="text-[11px] text-white/85">${ms.done}/${ms.total} • ${ms.proofCount} WhatsApp ✓</div>
+            </div>
+            <div class="relative w-20 h-20 shrink-0">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="${r}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="7"></circle>
+                <circle class="ring-progress" data-target-offset="${(circ * (1 - ms.pct / 100)).toFixed(2)}" cx="40" cy="40" r="${r}" fill="none" stroke="${strokeCol}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${circ.toFixed(2)}"></circle>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center text-sm font-extrabold"><span class="count-up" data-target="${ms.pct}">0</span>%</div>
+            </div>
+          </div>
+
+          <!-- Completed Activities -->
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-emerald-800 px-1">${L.completedSection} (${completedList.length})</div>
+            ${completedList.length
+              ? completedList.map(ev => renderRow(ev, true)).join('')
+              : `<div class="bg-white rounded-2xl p-4 border border-dashed border-slate-200 text-xs text-slate-500 text-center">${L.noneDone}</div>`}
+          </div>
+
+          <!-- Pending Activities -->
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-slate-600 px-1">${L.pendingSection} (${pendingList.length})</div>
+            ${pendingList.length
+              ? pendingList.map(ev => renderRow(ev, false)).join('')
+              : `<div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 text-xs font-bold text-emerald-800 text-center">${L.allDone}</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function runProgressAnimations() {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          document.querySelectorAll('.ring-progress[data-target-offset]').forEach(el => {
+            el.style.strokeDashoffset = el.dataset.targetOffset;
+          });
+          document.querySelectorAll('.bar-fill[data-target-width]').forEach(el => {
+            el.style.width = el.dataset.targetWidth;
+          });
+        }, 40);
+      });
+
+      document.querySelectorAll('.count-up[data-target]').forEach(el => {
+        const target = Number(el.dataset.target) || 0;
+        const duration = 700;
+        const start = performance.now();
+        function tick(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = Math.round(target * eased);
+          if (t < 1) requestAnimationFrame(tick);
+          else el.textContent = target;
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function renderConveners() {
+      return `
+        <div class="space-y-3 page-enter">
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-[11px] text-slate-600 leading-relaxed">
+            Tap the camera icon on any card to add a real photo from your phone. All profiles save automatically.
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${state.conveners.map((cv, idx) => {
+            const accent = cv.club === 'arabic'
+              ? 'border-emerald-200 bg-emerald-50/40'
+              : cv.club === 'english'
+                ? 'border-indigo-200 bg-indigo-50/40'
+                : cv.club === 'urdu'
+                  ? 'border-amber-200 bg-amber-50/40'
+                  : 'border-slate-200 bg-white';
+            const badgeCls = cv.club ? CLUBS[cv.club].theme.badge : 'bg-slate-900 text-white';
+            const cleanPhone = (cv.phone || '').replace(/\D/g, '');
+            const waHref = cleanPhone ? `https://wa.me/${cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone}` : '';
+            return `
+              <div class="rounded-3xl p-4 border ${accent} shadow-sm space-y-3">
+                <div class="flex items-center gap-3">
+                  <div class="relative shrink-0">
+                    ${cv.photo
+                      ? `<img src="${cv.photo}" alt="${cv.roleTitle}" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 shadow-sm" />`
+                      : `<div class="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400"><i data-lucide="user" class="w-7 h-7"></i></div>`}
+                    <label class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center cursor-pointer shadow hover:bg-slate-700 transition" title="Upload photo">
+                      <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                      <input type="file" accept="image/*" class="hidden convener-photo-inp" data-convener-idx="${idx}" />
+                    </label>
+                  </div>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${cv.badge}</span>
+                    <div class="text-xs font-extrabold text-slate-900">${cv.roleTitle}</div>
+                    ${cv.photo ? `<button type="button" data-remove-convener-photo="${idx}" class="text-[10px] font-semibold text-rose-600 hover:underline">Remove photo</button>` : ''}
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 gap-2">
+                  <input type="text" placeholder="Full Name" value="${cv.name || ''}" data-convener-idx="${idx}" data-field="name" class="convener-inp w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                  <div class="grid grid-cols-2 gap-2">
+                    <input type="text" placeholder="Class / Dept" value="${cv.dept || ''}" data-convener-idx="${idx}" data-field="dept" class="convener-inp w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    <input type="tel" placeholder="Phone Number" value="${cv.phone || ''}" data-convener-idx="${idx}" data-field="phone" class="convener-inp w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                  </div>
+                </div>
+                ${waHref ? `
+                  <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="w-full py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    <span>WhatsApp</span>
+                  </a>` : ''}
+              </div>
+            `;
+          }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function studentAttendanceSummary(clubId, studentId) {
+      const evs = state.events.filter(e => e.club === clubId);
+      let recorded = 0;
+      let present = 0;
+      evs.forEach(ev => {
+        const rec = state.attendance[ev.id];
+        if (rec && Object.prototype.hasOwnProperty.call(rec, studentId)) {
+          recorded++;
+          if (rec[studentId]) present++;
+        }
+      });
+      return { present, recorded, totalEvents: evs.length };
+    }
+
+    function renderStudents() {
+      const cid = state.activeStudentClub;
+      const c = CLUBS[cid];
+      const fullRoster = state.students[cid] || [];
+      const clsFilter = state.activeStudentClass || 'All';
+      const roster = clsFilter === 'All' ? fullRoster : fullRoster.filter(st => (st.roll || '') === clsFilter);
+      const clubEvents = state.events.filter(e => e.club === cid).sort((a,b) => a.date.localeCompare(b.date));
+
+      return `
+        <div class="space-y-3.5 page-enter">
+          <!-- Separate Club Selector Pills -->
+          <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm">
+            ${['arabic', 'english', 'urdu'].map(id => {
+              const active = id === cid;
+              const cl = CLUBS[id];
+              return `
+                <button type="button" data-student-club="${id}" class="py-2 rounded-xl text-xs font-bold transition ${active ? `bg-gradient-to-br ${cl.theme.grad} text-white shadow-sm` : 'text-slate-600 hover:bg-slate-100'} ${cl.langClass} text-center">
+                  ${cl.name}
+                  <span class="block text-[10px] font-medium opacity-85">(${(state.students[id] || []).length})</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Add Student Form (Enforces 1-Student-1-Club rule) -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-900">Add Student to ${c.englishName}</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="newStudentName" type="text" placeholder="Student Name" class="col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <input id="newStudentRoll" type="text" placeholder="Class/Roll" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <button id="addStudentBtn" type="button" class="w-full py-2 rounded-xl text-white text-xs font-bold transition ${c.theme.btn}">+ Add Student</button>
+          </div>
+
+          <!-- Attendance Book Quick Picker -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-900">Attendance Book (By Program)</span>
+              <span class="text-[10px] font-semibold text-slate-400">Tap to mark</span>
+            </div>
+            <div class="space-y-1.5">
+              ${clubEvents.map(ev => {
+                const rec = state.attendance[ev.id] || {};
+                const presentCnt = fullRoster.filter(st => rec[st.id] === true).length;
+                return `
+                  <button type="button" data-open-attendance="${ev.id}" class="w-full p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 flex items-center justify-between gap-2 transition">
+                    <div class="min-w-0 flex-1 ${c.langClass}">
+                      <div class="text-xs font-bold text-slate-900 truncate">${ev.title}</div>
+                      <div class="text-[10px] text-slate-500">${formatShortDate(ev.date)}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold shrink-0 ${presentCnt ? 'bg-emerald-100 text-emerald-800' : 'bg-white border border-slate-200 text-slate-600'}">
+                      ${presentCnt}/${fullRoster.length} P
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Class 2–6 Filter Pills (Classes 1, 7, 8 have no clubs) -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${CLUB_CLASSES.map(cl => `
+              <button type="button" data-student-class="${cl}" class="whitespace-nowrap px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${clsFilter === cl ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'}">
+                ${cl === 'All' ? `All (${fullRoster.length})` : `${cl.replace('Class ', 'C')} (${fullRoster.filter(x => x.roll === cl).length})`}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Club Student Roster -->
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-slate-500 px-1">${c.englishName} • ${clsFilter === 'All' ? 'Classes 2–6' : clsFilter} (${roster.length})</div>
+            ${roster.length === 0 ? `
+              <div class="bg-white rounded-3xl p-6 border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                No students added yet. Add students above to start marking attendance.
+              </div>
+            ` : roster.map((st, idx) => {
+              const sum = studentAttendanceSummary(cid, st.id);
+              return `
+                <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl ${c.theme.soft} ${c.theme.text} flex items-center justify-center text-xs font-extrabold shrink-0">${idx + 1}</div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-slate-900 truncate">${st.name}</div>
+                      <div class="text-[10px] text-slate-500">${st.roll ? st.roll + ' • ' : ''}Present: <strong>${sum.present}</strong>/${sum.totalEvents}</div>
+                    </div>
+                  </div>
+                  <button type="button" data-delete-student="${st.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAttendance(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (!ev) return '';
+      const c = CLUBS[ev.club];
+      const roster = state.students[ev.club] || [];
+      const rec = state.attendance[ev.id] || {};
+      const presentCount = roster.filter(st => rec[st.id] === true).length;
+      const pct = roster.length ? Math.round((presentCount / roster.length) * 100) : 0;
+
+      return `
+        <div class="space-y-3.5 page-enter">
+          <div class="rounded-3xl p-4 bg-gradient-to-br ${c.theme.grad} text-white shadow-sm ${c.langClass}">
+            <div class="text-sm font-extrabold leading-snug">${ev.title}</div>
+            <div class="text-[11px] text-white/85 mt-1">${formatShortDate(ev.date)} • ${c.englishName}</div>
+            <div class="mt-3 pt-3 border-t border-white/20 flex items-center justify-between">
+              <span class="text-xs font-bold">Present: ${presentCount} / ${roster.length}</span>
+              <span class="text-xs font-extrabold">${pct}%</span>
+            </div>
+            <div class="mt-2 h-2 w-full bg-white/25 rounded-full overflow-hidden">
+              <div class="h-full bg-white rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          ${roster.length === 0 ? `
+            <div class="bg-white rounded-3xl p-6 border border-dashed border-slate-200 text-center space-y-2">
+              <div class="text-xs text-slate-600">No students in ${c.englishName} yet.</div>
+              <button type="button" data-go-students-club="${ev.club}" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Add Students</button>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" data-mark-all="${ev.id}" data-val="true" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Mark All Present</button>
+              <button type="button" data-mark-all="${ev.id}" data-val="false" class="flex-1 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">Clear All</button>
+            </div>
+
+            <div class="space-y-2">
+              ${roster.map((st, idx) => {
+                const isPresent = rec[st.id] === true;
+                return `
+                  <button type="button" data-toggle-att-event="${ev.id}" data-toggle-att-student="${st.id}" class="w-full rounded-2xl p-3 border transition flex items-center justify-between gap-3 ${isPresent ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-7 h-7 rounded-xl ${isPresent ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'} flex items-center justify-center text-xs font-extrabold shrink-0">${idx + 1}</span>
+                      <div class="text-left min-w-0">
+                        <div class="text-xs font-bold text-slate-900 truncate">${st.name}</div>
+                        ${st.roll ? `<div class="text-[10px] text-slate-500">${st.roll}</div>` : ''}
+                      </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${isPresent ? 'bg-emerald-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                      ${isPresent ? 'Present ✓' : 'Absent'}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function getPinnacleEntry(clubId, st) {
+      const rec = state.pinnacleScores[st.id] || {};
+      const att = studentAttendanceSummary(clubId, st.id);
+      const attPct = att.totalEvents ? Math.round((att.present / att.totalEvents) * 100) : 0;
+      const attScore = Math.round((attPct / 100) * 20);
+      const participation = Math.max(0, Math.min(30, Number(rec.participation) || 0));
+      const theory = Math.max(0, Math.min(30, Number(rec.theory) || 0));
+      const practical = Math.max(0, Math.min(20, Number(rec.practical) || 0));
+      const total = attScore + participation + theory + practical;
+      const grade = total >= 90 ? 'A+' : total >= 80 ? 'A' : total >= 70 ? 'B+' : total >= 60 ? 'B' : total >= 45 ? 'C' : 'D';
+      return {
+        clubId,
+        student: st,
+        photo: rec.photo || '',
+        notes: rec.notes || '',
+        attPct,
+        attPresent: att.present,
+        attTotalEvents: att.totalEvents,
+        attScore,
+        participation,
+        theory,
+        practical,
+        total,
+        grade
+      };
+    }
+
+    function getAllPinnacleRanked() {
+      const all = [];
+      ['arabic', 'english', 'urdu'].forEach(cid => {
+        (state.students[cid] || []).forEach(st => {
+          all.push(getPinnacleEntry(cid, st));
+        });
+      });
+      all.sort((a, b) => (b.total - a.total) || (b.attPct - a.attPct) || a.student.name.localeCompare(b.student.name));
+      return all;
+    }
+
+    function gradeBadgeCls(grade) {
+      if (grade === 'A+') return 'bg-amber-100 text-amber-900 border-amber-300';
+      if (grade === 'A') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (grade === 'B+' || grade === 'B') return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function renderPinnacle() {
+      const ranked = getAllPinnacleRanked();
+      const top10 = ranked.slice(0, 10);
+
+      return `
+        <div class="space-y-4 page-enter">
+          <!-- Flagship Award Banner -->
+          <div class="rounded-3xl p-5 bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 text-white shadow-lg border border-amber-500/30">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold mb-2 border border-amber-400/30">
+                  <i data-lucide="crown" class="w-3 h-3"></i>
+                  Annual Excellence Award
+                </div>
+                <h2 class="text-xl font-extrabold tracking-tight text-amber-100">The Pinnacle 26–27</h2>
+                <p class="text-[11px] text-slate-300 mt-1">Top 10 across Arabic, English & Urdu Clubs</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow">
+                <i data-lucide="trophy" class="w-6 h-6"></i>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 mt-4 pt-3 border-t border-white/10 text-center">
+              <div class="bg-white/5 rounded-xl py-1.5"><div class="text-[11px] font-extrabold text-amber-300">20</div><div class="text-[9px] text-slate-300">Attend.</div></div>
+              <div class="bg-white/5 rounded-xl py-1.5"><div class="text-[11px] font-extrabold text-amber-300">30</div><div class="text-[9px] text-slate-300">Roles</div></div>
+              <div class="bg-white/5 rounded-xl py-1.5"><div class="text-[11px] font-extrabold text-amber-300">30</div><div class="text-[9px] text-slate-300">Theory</div></div>
+              <div class="bg-white/5 rounded-xl py-1.5"><div class="text-[11px] font-extrabold text-amber-300">20</div><div class="text-[9px] text-slate-300">Practical</div></div>
+            </div>
+          </div>
+
+          ${top10.length === 0 ? `
+            <div class="bg-white rounded-3xl p-6 border border-dashed border-amber-300 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+              <div class="text-sm font-bold text-slate-900">No contenders yet</div>
+              <p class="text-xs text-slate-500 leading-relaxed">Once you add students to the Arabic, English, or Urdu clubs, their attendance and exam scores automatically build the Top 10 leaderboard here.</p>
+              <button type="button" data-push="students" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">Go to Students</button>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-extrabold text-slate-600 uppercase tracking-wide">Top 10 Standings (${top10.length}/${ranked.length})</span>
+                <span class="text-[10px] font-semibold text-slate-400">Tap student to score</span>
+              </div>
+              ${top10.map((entry, idx) => {
+                const rank = idx + 1;
+                const c = CLUBS[entry.clubId];
+                const rankStyle = rank === 1
+                  ? 'bg-amber-400 text-slate-950'
+                  : rank === 2
+                    ? 'bg-slate-300 text-slate-900'
+                    : rank === 3
+                      ? 'bg-orange-300 text-slate-950'
+                      : 'bg-slate-100 text-slate-600';
+                return `
+                  <button type="button" data-open-pinnacle="${entry.student.id}" data-pinnacle-club="${entry.clubId}" class="w-full bg-white rounded-3xl p-3.5 border ${rank === 1 ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200/80'} shadow-sm hover:bg-slate-50 transition flex items-center justify-between gap-3 active:scale-[0.99] text-left">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                      <span class="w-7 h-7 rounded-xl ${rankStyle} flex items-center justify-center text-xs font-extrabold shrink-0">${rank}</span>
+                      ${entry.photo
+                        ? `<img src="${entry.photo}" alt="${entry.student.name}" class="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0" />`
+                        : `<div class="w-11 h-11 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0"><i data-lucide="user" class="w-5 h-5"></i></div>`}
+                      <div class="min-w-0 flex-1">
+                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${entry.student.name}</div>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold ${c.theme.badge}">${c.englishName.replace(' Club', '')}</span>
+                          <span class="text-[10px] font-semibold text-slate-500">Att: ${entry.attPct}%</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-extrabold text-slate-900">${entry.total}<span class="text-[10px] text-slate-400 font-semibold">/100</span></div>
+                      <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${gradeBadgeCls(entry.grade)} mt-0.5">${entry.grade}</span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderPinnacleDetail(clubId, studentId) {
+      const st = (state.students[clubId] || []).find(x => x.id === studentId);
+      if (!st) return '';
+      const entry = getPinnacleEntry(clubId, st);
+      const c = CLUBS[clubId];
+
+      return `
+        <div class="space-y-4 page-enter">
+          <!-- Profile & Photo Upload -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+            <div class="relative shrink-0">
+              ${entry.photo
+                ? `<img src="${entry.photo}" alt="${st.name}" class="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm" />`
+                : `<div class="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400"><i data-lucide="user" class="w-8 h-8"></i></div>`}
+              <label class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center cursor-pointer shadow hover:bg-slate-700 transition" title="Upload photo">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                <input type="file" accept="image/*" class="hidden pinnacle-photo-inp" data-student-id="${st.id}" />
+              </label>
+            </div>
+            <div class="min-w-0 flex-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.theme.badge}">${c.englishName}</span>
+              <h2 class="text-base font-extrabold text-slate-900 truncate mt-1">${st.name}</h2>
+              ${st.roll ? `<div class="text-[11px] text-slate-500">${st.roll}</div>` : ''}
+              <div class="flex items-center gap-2 mt-1.5">
+                <span class="text-sm font-extrabold text-slate-900" id="pinLiveTotal">${entry.total} / 100</span>
+                <span id="pinLiveGrade" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${gradeBadgeCls(entry.grade)}">${entry.grade}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto Attendance Card -->
+          <div class="bg-slate-900 text-white rounded-3xl p-4 shadow-sm flex items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] text-slate-300 font-semibold">Live Attendance (Auto-calculated)</div>
+              <div class="text-lg font-extrabold mt-0.5">${entry.attPct}% <span class="text-xs font-medium text-slate-400">(${entry.attPresent}/${entry.attTotalEvents} events)</span></div>
+            </div>
+            <div class="px-3 py-1.5 rounded-2xl bg-amber-400 text-slate-950 text-xs font-extrabold shrink-0" id="pinAttScoreBox" data-att-score="${entry.attScore}">
+              ${entry.attScore} / 20
+            </div>
+          </div>
+
+          <!-- Editable Evaluation Scores -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <label for="pinPart">Participation, Presentations & Roles</label>
+                <span class="text-slate-500">max 30</span>
+              </div>
+              <input id="pinPart" type="number" min="0" max="30" value="${entry.participation}" class="pin-score-inp w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <label for="pinTheory">Theory Exam (Pinnacle High-Stakes)</label>
+                <span class="text-slate-500">max 30</span>
+              </div>
+              <input id="pinTheory" type="number" min="0" max="30" value="${entry.theory}" class="pin-score-inp w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <label for="pinPrac">Practical Exam / Live Evaluation</label>
+                <span class="text-slate-500">max 20</span>
+              </div>
+              <input id="pinPrac" type="number" min="0" max="20" value="${entry.practical}" class="pin-score-inp w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label for="pinNotes" class="block text-xs font-bold text-slate-700 mb-1">Evaluator Notes</label>
+              <textarea id="pinNotes" rows="2" placeholder="Remarks on leadership, fluency, exam performance..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900">${entry.notes}</textarea>
+            </div>
+            <button type="button" data-save-pinnacle="${st.id}" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition active:scale-[0.99]">Save Pinnacle Score</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRoles() {
+      return `
+        <div class="space-y-3 page-enter">
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-2">
+              <div class="w-9 h-9 rounded-2xl bg-slate-900 text-white flex items-center justify-center"><i data-lucide="crown" class="w-4 h-4"></i></div>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">Main Coordinator</div>
+                <div class="text-[11px] text-slate-500">Overall Wing Lead</div>
+              </div>
+            </div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc list-inside leading-relaxed">
+              <li>Coordinate conflict-free dates across all 3 clubs.</li>
+              <li>Contact partner CJJC colleges for Arabic Google Meet debates.</li>
+              <li>Approve common-hall events (Reality Show, Literary Gathering, English Assembly, Urdu News Reading).</li>
+              <li>Final verification before submitting reports to Board Monitors.</li>
+            </ul>
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-2">
+              <div class="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center"><i data-lucide="user-check" class="w-4 h-4"></i></div>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">Second Coordinator</div>
+                <div class="text-[11px] text-slate-500">Operations & Documentation</div>
+              </div>
+            </div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc list-inside leading-relaxed">
+              <li>Collect photos, videos, screenshots, and attendance sheets.</li>
+              <li>Post reminders in all 3 WhatsApp groups 3 days before events.</li>
+              <li>Assist with English Biography bound book compilation.</li>
+              <li>Support the Main Coordinator on logistics and reporting.</li>
+            </ul>
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-2">
+              <div class="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center"><i data-lucide="flag" class="w-4 h-4"></i></div>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">3 Club Conveners</div>
+                <div class="text-[11px] text-slate-500">1 per club (Arabic, English, Urdu)</div>
+              </div>
+            </div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc list-inside leading-relaxed">
+              <li>Ensure only your own club members participate (strict 1-club rule).</li>
+              <li>Assign presenters/moderators and run rehearsals a week ahead.</li>
+              <li>Set up club venue, audio, and recording tools.</li>
+              <li>Hand over same-day photos & dated report to Second Coordinator.</li>
+            </ul>
+          </div>
+
+          <div class="bg-rose-50 rounded-3xl p-4 border border-rose-200 text-xs text-rose-900 leading-relaxed">
+            <div class="font-extrabold mb-1">1 Student = 1 Club Rule</div>
+            A student enrolled in one language club cannot participate in another club. For campus-wide common events (Reality Show, Literary Gathering, English Assembly, Urdu News Reading), other clubs attend strictly as <strong>audience only</strong>.
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSetup() {
+      const blocks = [
+        { key: 'arabic', title: 'النادي العربي (Arabic Club)', cls: 'border-emerald-200 bg-emerald-50/40' },
+        { key: 'english', title: 'English Club', cls: 'border-indigo-200 bg-indigo-50/40' },
+        { key: 'urdu', title: 'اردو کلب (Urdu Club)', cls: 'border-amber-200 bg-amber-50/40' },
+        { key: 'common', title: 'Common Venue (All Students)', cls: 'border-slate-200 bg-slate-50' }
+      ];
+
+      return `
+        <div class="space-y-3 page-enter">
+          ${blocks.map(b => `
+            <div class="rounded-3xl p-4 border ${b.cls} space-y-2.5">
+              <div class="text-xs font-extrabold text-slate-900">${b.title}</div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">Venue Name</label>
+                <input type="text" data-venue-key="${b.key}" data-field="name" value="${state.venues[b.key].name}" class="venue-inp w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">WhatsApp Group</label>
+                <input type="text" data-venue-key="${b.key}" data-field="wa" value="${state.venues[b.key].wa}" class="venue-inp w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+            </div>
+          `).join('')}
+
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-900">CJJC Board Monitors</div>
+            ${['arabic', 'urdu', 'english'].map(id => {
+              const c = CLUBS[id];
+              return `
+                <div class="flex items-center justify-between p-2.5 rounded-2xl ${c.theme.soft} border ${c.theme.border}">
+                  <div>
+                    <div class="text-xs font-bold text-slate-900 ${c.langClass}">${c.monitorName}</div>
+                    <div class="text-[11px] font-mono text-slate-600">${c.monitorPhone}</div>
+                  </div>
+                  <button type="button" data-copy="${c.monitorPhone}" class="px-2.5 py-1.5 rounded-xl bg-white border ${c.theme.border} text-[11px] font-bold ${c.theme.text}">Copy</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <button id="openResetBtn" type="button" class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+            Reset Default Dates & Data
+          </button>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateChrome();
+      const v = currentView();
+      const root = document.getElementById('screenContent');
+      if (v.page === 'home') root.innerHTML = renderHome();
+      else if (v.page === 'calendar') root.innerHTML = renderCalendar();
+      else if (v.page === 'club') root.innerHTML = renderClub(v.params.club);
+      else if (v.page === 'detail') root.innerHTML = renderDetail(v.params.eventId);
+      else if (v.page === 'dashboard') root.innerHTML = renderDashboard();
+      else if (v.page === 'club_progress') root.innerHTML = renderClubProgress(v.params.club);
+      else if (v.page === 'conveners') root.innerHTML = renderConveners();
+      else if (v.page === 'students') root.innerHTML = renderStudents();
+      else if (v.page === 'attendance') root.innerHTML = renderAttendance(v.params.eventId);
+      else if (v.page === 'pinnacle') root.innerHTML = renderPinnacle();
+      else if (v.page === 'pinnacle_detail') root.innerHTML = renderPinnacleDetail(v.params.clubId, v.params.studentId);
+      else if (v.page === 'roles') root.innerHTML = renderRoles();
+      else if (v.page === 'setup') root.innerHTML = renderSetup();
+      if (window.lucide) lucide.createIcons();
+      if (v.page === 'dashboard' || v.page === 'club_progress') runProgressAnimations();
+    }
+
+    // Event Delegation
+    document.getElementById('backBtn').addEventListener('click', goBack);
+    document.getElementById('headerCalendarQuickBtn').addEventListener('click', () => setRootView('calendar'));
+    document.getElementById('headerPrintBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('desktopSidebar').addEventListener('click', (e) => {
+      const sBtn = e.target.closest('[data-side]');
+      if (sBtn) return setRootView(sBtn.dataset.side);
+      const scBtn = e.target.closest('[data-side-club]');
+      if (scBtn) return pushView('club', { club: scBtn.dataset.sideClub });
+    });
+
+    document.getElementById('bottomNav').addEventListener('click', (e) => {
+      const btn = e.target.closest('.nav-tab');
+      if (btn) setRootView(btn.dataset.root);
+    });
+
+    document.getElementById('screenContent').addEventListener('click', (e) => {
+      const cpBtn = e.target.closest('[data-open-club-progress]');
+      if (cpBtn) return pushView('club_progress', { club: cpBtn.dataset.openClubProgress });
+
+      const clubBtn = e.target.closest('[data-open-club]');
+      if (clubBtn) return pushView('club', { club: clubBtn.dataset.openClub });
+
+      const evBtn = e.target.closest('[data-open-event]');
+      if (evBtn) return pushView('detail', { eventId: evBtn.dataset.openEvent });
+
+      const goBtn = e.target.closest('[data-go]');
+      if (goBtn) return setRootView(goBtn.dataset.go);
+
+      const pushBtn = e.target.closest('[data-push]');
+      if (pushBtn) return pushView(pushBtn.dataset.push);
+
+      const pinBtn = e.target.closest('[data-open-pinnacle]');
+      if (pinBtn) return pushView('pinnacle_detail', { clubId: pinBtn.dataset.pinnacleClub, studentId: pinBtn.dataset.openPinnacle });
+
+      const savePin = e.target.closest('[data-save-pinnacle]');
+      if (savePin) {
+        const sid = savePin.dataset.savePinnacle;
+        const prev = state.pinnacleScores[sid] || {};
+        state.pinnacleScores[sid] = {
+          ...prev,
+          participation: Math.max(0, Math.min(30, Number(document.getElementById('pinPart')?.value) || 0)),
+          theory: Math.max(0, Math.min(30, Number(document.getElementById('pinTheory')?.value) || 0)),
+          practical: Math.max(0, Math.min(20, Number(document.getElementById('pinPrac')?.value) || 0)),
+          notes: (document.getElementById('pinNotes')?.value || '').trim()
+        };
+        saveState();
+        toast('Pinnacle score saved ✓');
+        goBack();
+        return;
+      }
+
+      const attBtn = e.target.closest('[data-open-attendance]');
+      if (attBtn) return pushView('attendance', { eventId: attBtn.dataset.openAttendance });
+
+      const goStClub = e.target.closest('[data-go-students-club]');
+      if (goStClub) {
+        state.activeStudentClub = goStClub.dataset.goStudentsClub;
+        return pushView('students');
+      }
+
+      const scBtn = e.target.closest('[data-student-club]');
+      if (scBtn) {
+        state.activeStudentClub = scBtn.dataset.studentClub;
+        state.activeStudentClass = 'All';
+        return render();
+      }
+
+      const clsBtn = e.target.closest('[data-student-class]');
+      if (clsBtn) {
+        state.activeStudentClass = clsBtn.dataset.studentClass;
+        return render();
+      }
+
+      if (e.target.closest('#addStudentBtn')) {
+        const nameInp = document.getElementById('newStudentName');
+        const rollInp = document.getElementById('newStudentRoll');
+        const name = (nameInp?.value || '').trim();
+        const roll = (rollInp?.value || '').trim();
+        if (!name) return toast('Enter student name');
+        // Enforce strict 1-Student-1-Club policy!
+        const dupClub = ['arabic', 'english', 'urdu'].find(cid =>
+          (state.students[cid] || []).some(st => st.name.toLowerCase() === name.toLowerCase() && (st.roll || '').toLowerCase() === roll.toLowerCase())
+        );
+        if (dupClub) {
+          return toast(`Already in ${CLUBS[dupClub].englishName} (1-club rule)`);
+        }
+        state.students[state.activeStudentClub].push({
+          id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          roll
+        });
+        saveState();
+        toast('Student added ✓');
+        return render();
+      }
+
+      const delSt = e.target.closest('[data-delete-student]');
+      if (delSt) {
+        const sid = delSt.dataset.deleteStudent;
+        state.students[state.activeStudentClub] = state.students[state.activeStudentClub].filter(x => x.id !== sid);
+        Object.keys(state.attendance).forEach(evId => { delete state.attendance[evId][sid]; });
+        delete state.pinnacleScores[sid];
+        saveState();
+        toast('Removed');
+        return render();
+      }
+
+      const togAtt = e.target.closest('[data-toggle-att-event]');
+      if (togAtt) {
+        const evId = togAtt.dataset.toggleAttEvent;
+        const sid = togAtt.dataset.toggleAttStudent;
+        if (!state.attendance[evId]) state.attendance[evId] = {};
+        state.attendance[evId][sid] = !state.attendance[evId][sid];
+        saveState();
+        return render();
+      }
+
+      const markAll = e.target.closest('[data-mark-all]');
+      if (markAll) {
+        const evId = markAll.dataset.markAll;
+        const ev = state.events.find(x => x.id === evId);
+        const val = markAll.dataset.val === 'true';
+        if (ev) {
+          state.attendance[evId] = {};
+          (state.students[ev.club] || []).forEach(st => { state.attendance[evId][st.id] = val; });
+          saveState();
+          toast(val ? 'All marked present ✓' : 'Attendance cleared');
+          return render();
+        }
+      }
+
+      const rmPhoto = e.target.closest('[data-remove-convener-photo]');
+      if (rmPhoto) {
+        const idx = Number(rmPhoto.dataset.removeConvenerPhoto);
+        if (state.conveners[idx]) {
+          state.conveners[idx].photo = '';
+          saveState();
+          toast('Photo removed');
+          return render();
+        }
+      }
+
+      const mBtn = e.target.closest('[data-pick-month]');
+      if (mBtn) {
+        state.calMonth = Number(mBtn.dataset.pickMonth);
+        const m = MONTHS[state.calMonth];
+        state.selectedDay = `${m.year}-${String(m.month + 1).padStart(2, '0')}-01`;
+        return render();
+      }
+
+      const dBtn = e.target.closest('[data-pick-day]');
+      if (dBtn) {
+        state.selectedDay = dBtn.dataset.pickDay;
+        return render();
+      }
+
+      const saveBtn = e.target.closest('[data-save-event]');
+      if (saveBtn) {
+        const ev = state.events.find(x => x.id === saveBtn.dataset.saveEvent);
+        if (ev) {
+          ev.date = document.getElementById('detailDateInput').value || ev.date;
+          ev.status = document.getElementById('detailStatusSelect').value;
+          const pc = document.getElementById('detailProofCheckbox');
+          if (pc) ev.proofSent = pc.checked;
+          saveState();
+          const [ny, nm] = ev.date.split('-').map(Number);
+          const idx = MONTHS.findIndex(m => m.year === ny && m.month === (nm - 1));
+          if (idx >= 0) state.calMonth = idx;
+          state.selectedDay = ev.date;
+          toast(CLUBS[ev.club].id === 'arabic' ? 'تم الحفظ ✓' : CLUBS[ev.club].id === 'urdu' ? 'محفوظ ہوگیا ✓' : 'Saved ✓');
+          render();
+        }
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-copy]');
+      if (copyBtn) {
+        const val = copyBtn.dataset.copy;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).then(() => toast(`Copied: ${val}`)).catch(() => fallbackCopy(val));
+        } else fallbackCopy(val);
+        return;
+      }
+
+      if (e.target.closest('#openResetBtn')) {
+        document.getElementById('resetSheet').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('screenContent').addEventListener('change', (e) => {
+      const pinPhoto = e.target.closest('.pinnacle-photo-inp');
+      if (pinPhoto && pinPhoto.files && pinPhoto.files[0]) {
+        const sid = pinPhoto.dataset.studentId;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 260;
+            let w = img.width, h = img.height;
+            if (w > h) { if (w > max) { h = Math.round(h * max / w); w = max; } }
+            else { if (h > max) { w = Math.round(w * max / h); h = max; } }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            state.pinnacleScores[sid] = { ...(state.pinnacleScores[sid] || {}), photo: canvas.toDataURL('image/jpeg', 0.8) };
+            saveState();
+            toast('Student photo saved ✓');
+            render();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(pinPhoto.files[0]);
+        return;
+      }
+
+      const photoInp = e.target.closest('.convener-photo-inp');
+      if (photoInp && photoInp.files && photoInp.files[0]) {
+        const idx = Number(photoInp.dataset.convenerIdx);
+        const file = photoInp.files[0];
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 260;
+            let w = img.width, h = img.height;
+            if (w > h) { if (w > max) { h = Math.round(h * max / w); w = max; } }
+            else { if (h > max) { w = Math.round(w * max / h); h = max; } }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            state.conveners[idx].photo = canvas.toDataURL('image/jpeg', 0.8);
+            saveState();
+            toast('Photo saved ✓');
+            render();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+
+      const cb = e.target.closest('[data-toggle-proof]');
+      if (!cb) return;
+      const ev = state.events.find(x => x.id === cb.dataset.toggleProof);
+      if (ev) {
+        ev.proofSent = cb.checked;
+        saveState();
+        toast(ev.proofSent ? CLUBS[ev.club].labels.proofSent : CLUBS[ev.club].labels.proofPending);
+      }
+    });
+
+    document.getElementById('screenContent').addEventListener('input', (e) => {
+      if (e.target.closest('.pin-score-inp')) {
+        const attScore = Number(document.getElementById('pinAttScoreBox')?.dataset.attScore) || 0;
+        const p = Math.max(0, Math.min(30, Number(document.getElementById('pinPart')?.value) || 0));
+        const t = Math.max(0, Math.min(30, Number(document.getElementById('pinTheory')?.value) || 0));
+        const pr = Math.max(0, Math.min(20, Number(document.getElementById('pinPrac')?.value) || 0));
+        const total = attScore + p + t + pr;
+        const grade = total >= 90 ? 'A+' : total >= 80 ? 'A' : total >= 70 ? 'B+' : total >= 60 ? 'B' : total >= 45 ? 'C' : 'D';
+        const totEl = document.getElementById('pinLiveTotal');
+        const grEl = document.getElementById('pinLiveGrade');
+        if (totEl) totEl.textContent = `${total} / 100`;
+        if (grEl) {
+          grEl.textContent = grade;
+          grEl.className = `px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${gradeBadgeCls(grade)}`;
+        }
+        return;
+      }
+      const cInp = e.target.closest('.convener-inp');
+      if (cInp) {
+        const idx = Number(cInp.dataset.convenerIdx);
+        state.conveners[idx][cInp.dataset.field] = cInp.value;
+        saveState();
+        return;
+      }
+      const inp = e.target.closest('.venue-inp');
+      if (!inp) return;
+      state.venues[inp.dataset.venueKey][inp.dataset.field] = inp.value;
+      saveState();
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+      toast(`Copied: ${text}`);
+    }
+
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      document.getElementById('resetSheet').classList.add('hidden');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state.venues = JSON.parse(JSON.stringify(DEFAULT_VENUES));
+      state.events = DEFAULT_EVENTS.map(e => ({ ...e, status: 'upcoming', proofSent: false }));
+      state.conveners = JSON.parse(JSON.stringify(DEFAULT_CONVENERS));
+      state.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+      state.attendance = {};
+      state.pinnacleScores = {};
+      saveState();
+      document.getElementById('resetSheet').classList.add('hidden');
+      toast('Reset complete');
+      render();
+    });
+
+    loadState();
+    render();
+    initFirebaseSync();
+  </script>
+</body>
+</html>
